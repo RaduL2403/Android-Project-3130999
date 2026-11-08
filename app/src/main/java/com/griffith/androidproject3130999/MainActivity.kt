@@ -71,6 +71,7 @@ import com.griffith.androidproject3130999.data.AppRepository
 import com.griffith.androidproject3130999.data.CarRarity
 import com.griffith.androidproject3130999.data.CarSpot
 import com.griffith.androidproject3130999.ui.components.BottomNavBar
+import com.griffith.androidproject3130999.ui.components.CarDetailDialog
 import com.griffith.androidproject3130999.ui.components.HeaderBar
 import com.griffith.androidproject3130999.ui.screens.ActivityScreen
 import com.griffith.androidproject3130999.ui.screens.AlbumScreen
@@ -79,14 +80,15 @@ import com.griffith.androidproject3130999.ui.screens.MapScreen
 import com.griffith.androidproject3130999.ui.screens.ProfileScreen
 import com.griffith.androidproject3130999.ui.theme.AndroidProject3130999Theme
 
-// Entry activity for the Exotic Hunt application
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            AndroidProject3130999Theme {
+            AndroidProject3130999Theme{
                 MainScaffold()
+
             }
         }
     }
@@ -101,10 +103,10 @@ fun MainScaffold() {
     // System Camera launcher
     val takePictureLauncher = rememberLauncherForActivityResult(
         contract= ActivityResultContracts.TakePicturePreview()
-    ) { bitmap ->
+    ) {bitmap ->
         if ( bitmap != null){
             val newSpot = CarSpot(
-                id= "photo_${System.currentTimeMillis()}",
+                id="photo_${System.currentTimeMillis()}",
                 brand= "Lamborghini",
                 model = "Huracán EVO",
                 trim = "LP 640-4",
@@ -152,6 +154,15 @@ fun MainScaffold() {
 
     }
 
+    // Profile Avatar Launcher
+    val pickProfileAvatarLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            AppRepository.setProfileAvatar(uri.toString())
+        }
+    }
+
     Scaffold( topBar = {HeaderBar() },
         bottomBar ={
             BottomNavBar(
@@ -172,8 +183,18 @@ fun MainScaffold() {
                     onTriggerGalleryIntent = { pickGalleryLauncher.launch("image/*") }
                 )
                 Screen.ALBUM -> AlbumScreen()
-                Screen.PROFILE -> ProfileScreen()
+                Screen.PROFILE -> ProfileScreen(
+                    onPickAvatar = { pickProfileAvatarLauncher.launch("image/*") }
+                )
 
+            }
+
+            // Global Car Detail Popup Modal
+            AppRepository.activeDetailSpot?.let { activeSpot ->
+                CarDetailDialog(
+                    spot = activeSpot,
+                    onDismiss = { AppRepository.closeSpotDetail() }
+                )
             }
         }
 

@@ -1,5 +1,4 @@
 // Radu Lupu 3130999
-
 package com.griffith.androidproject3130999.ui.components
 
 import android.content.Intent
@@ -25,6 +24,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,237 +34,325 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.griffith.androidproject3130999.data.AppRepository
 import com.griffith.androidproject3130999.data.CarSpot
 import com.griffith.androidproject3130999.data.Screen
 
-//Modal detail popup dialog displaying full car spot metadata and editable specs
+// Modal detail popup dialog displaying full car spot metadata and editable specs
 @Composable
-fun CarDetailDialog( spot: CarSpot, onDismiss: () -> Unit) {
-
+fun CarDetailDialog(
+    spot: CarSpot,
+    onDismiss: () -> Unit
+) {
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
+
+    // Toggle between View Mode (default) and Edit Mode
+    var isEditing by remember(spot) { mutableStateOf(false) }
 
     // Local editable fields
-    var engine by remember {mutableStateOf(spot.engineType) }
-    var body by remember {mutableStateOf(spot.bodyType) }
-    var horsepower by remember { mutableStateOf(spot.horsepower) }
-    var note by remember { mutableStateOf(spot.note) }
+    var engine by remember(spot) { mutableStateOf(spot.engineType) }
+    var body by remember(spot) { mutableStateOf(spot.bodyType) }
+    var horsepower by remember(spot) { mutableStateOf(spot.horsepower) }
+    var note by remember(spot) { mutableStateOf(spot.note) }
 
-    Dialog(onDismissRequest = { onDismiss() }) {
-        Surface( modifier = Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp) )
+    // Clear focus on launch
+    LaunchedEffect(spot.id) {
+        focusManager.clearFocus()
+    }
+
+    Dialog(
+        onDismissRequest = { onDismiss() },
+        properties = DialogProperties(
+            dismissOnBackPress = true,
+            dismissOnClickOutside = true,
+            usePlatformDefaultWidth = false
+        )
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .clip(RoundedCornerShape(24.dp))
                 .border(1.dp, Color(0xFF334155), RoundedCornerShape(24.dp)),
-            color = Color(0xFF0F172A)) {
-
-            Column(modifier = Modifier.padding(20.dp).verticalScroll(rememberScrollState())) {
-
+            color = Color(0xFF0F172A)
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(20.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
                 // Header row with close button
-                Row(modifier = Modifier.fillMaxWidth(),
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically) {
-
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     RarityBadge(rarity = spot.rarity)
-                    Box( modifier = Modifier.clip(RoundedCornerShape(12.dp))
+
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
                             .background(Color(0xFF1E293B))
                             .clickable { onDismiss() }
-                            .padding(horizontal = 10.dp, vertical = 4.dp)) {
-
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
                         Text(text = "✕", fontSize = 16.sp, color = Color.White)
                     }
-
                 }
 
-                Spacer( modifier = Modifier.height(14.dp) )
+                Spacer(modifier = Modifier.height(14.dp))
 
                 // Car Image Header
-                Box(modifier = Modifier.fillMaxWidth().height(180.dp)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(160.dp)
                         .clip(RoundedCornerShape(16.dp))
                         .background(Color(0xFF1E293B)),
-                    contentAlignment = Alignment.Center){
-
+                    contentAlignment = Alignment.Center
+                ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-
-                        Text(text = "🏎️", fontSize = 64.sp)
-                        Text(text = "${spot.brand} ${spot.model}",
+                        Text(text = "🏎️", fontSize = 60.sp)
+                        Text(
+                            text = "${spot.brand} ${spot.model}",
                             fontSize = 13.sp,
-                            color = Color.White.copy(alpha = 0.7f))
-
+                            color = Color.White.copy(alpha = 0.7f)
+                        )
                     }
-
-
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // title and Model
-                Text(text = spot.brand.uppercase(),
+                // Title & Model
+                Text(
+                    text = spot.brand.uppercase(),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Black,
-                    color = Color(0xFF00E676))
-                Text(text = "${spot.model} ${spot.trim}",
+                    color = Color(0xFF00E676)
+                )
+                Text(
+                    text = "${spot.model} ${spot.trim}",
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White)
+                    color = Color.White
+                )
 
-                Spacer( modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
-                // Location and Weather metadata
-                Text(text = "📍 ${spot.location} ·${spot.timestamp}",
+                // Location & Weather metadata
+                Text(
+                    text = "📍 ${spot.location} · ${spot.timestamp}",
                     fontSize = 13.sp,
                     color = Color(0xFF94A3B8)
                 )
-                Text(text = "🌤️ Weather: ${spot.weatherDescription}",
+                Text(
+                    text = "🌤️ Weather: ${spot.weatherDescription}",
                     fontSize = 13.sp,
                     color = Color(0xFF94A3B8)
                 )
-                Text(text = "👤 Spotted by: ${spot.spotterName}",
+                Text(
+                    text = "👤 Spotted by: ${spot.spotterName}",
                     fontSize = 13.sp,
-                    color = Color(0xFF94A3B8))
+                    color = Color(0xFF94A3B8)
+                )
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Editable Specification Fields
-                Text( text = "SPECIFICATIONS",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF64748B))
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                OutlinedTextField ( value = engine,
-                    onValueChange = { engine = it },
-                    label = { Text("Engine Type", color = Color(0xFF94A3B8))  },
+                // Specifications Header Row
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
-                        focusedBorderColor = Color(0xFF00E676),
-                        unfocusedBorderColor = Color(0xFF334155) )
-
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = body,
-                        onValueChange = { body = it },
-                        label = { Text("Body Type", color = Color(0xFF94A3B8)) },
-                        modifier = Modifier.weight(1f),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White,
-                            focusedBorderColor = Color(0xFF00E676),
-                            unfocusedBorderColor = Color(0xFF334155)
-
-                        )
-                    )
-                    OutlinedTextField(value = horsepower,
-                        onValueChange = { horsepower = it },
-                        label = { Text("Power", color = Color(0xFF94A3B8)) },
-                        modifier = Modifier.weight(1f),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White,
-                            focusedBorderColor = Color(0xFF00E676),
-                            unfocusedBorderColor = Color(0xFF334155)
-                        )
-
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "SPECIFICATIONS",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF64748B)
                     )
 
+                    Text(
+                        text = if (isEditing) "Done" else "✏️ Edit",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF00E676),
+                        modifier = Modifier.clickable { isEditing = !isEditing }
+                    )
                 }
 
-                Spacer( modifier = Modifier.height( 8.dp ))
+                Spacer(modifier = Modifier.height(8.dp))
 
-                OutlinedTextField( value = note,
-                    onValueChange = { note = it },
-                    label = { Text("Spotter Note", color = Color(0xFF94A3B8)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
-                        focusedBorderColor = Color(0xFF00E676),
-                        unfocusedBorderColor = Color(0xFF334155)
+                if (!isEditing) {
+                    // Clean Read-Only Spec Display (No Keyboard Auto-Pop)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color(0xFF1E293B))
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Engine", fontSize = 12.sp, color = Color(0xFF94A3B8))
+                            Text(engine, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Body", fontSize = 12.sp, color = Color(0xFF94A3B8))
+                            Text(body, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Power", fontSize = 12.sp, color = Color(0xFF94A3B8))
+                            Text(horsepower, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text("Spotter Note:", fontSize = 11.sp, color = Color(0xFF94A3B8))
+                        Text(note, fontSize = 12.sp, color = Color(0xFFCBD5E1))
+                    }
+                } else {
+                    // Editable Text Fields (Appears ONLY when user taps '✏️ Edit')
+                    OutlinedTextField(
+                        value = engine,
+                        onValueChange = { engine = it },
+                        label = { Text("Engine Type", color = Color(0xFF94A3B8)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                            focusedBorderColor = Color(0xFF00E676),
+                            unfocusedBorderColor = Color(0xFF334155)
+                        )
                     )
 
-                )
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = body,
+                            onValueChange = { body = it },
+                            label = { Text("Body Type", color = Color(0xFF94A3B8)) },
+                            modifier = Modifier.weight(1f),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = Color.White,
+                                unfocusedTextColor = Color.White,
+                                focusedBorderColor = Color(0xFF00E676),
+                                unfocusedBorderColor = Color(0xFF334155)
+                            )
+                        )
+                        OutlinedTextField(
+                            value = horsepower,
+                            onValueChange = { horsepower = it },
+                            label = { Text("Power", color = Color(0xFF94A3B8)) },
+                            modifier = Modifier.weight(1f),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = Color.White,
+                                unfocusedTextColor = Color.White,
+                                focusedBorderColor = Color(0xFF00E676),
+                                unfocusedBorderColor = Color(0xFF334155)
+                            )
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    OutlinedTextField(
+                        value = note,
+                        onValueChange = { note = it },
+                        label = { Text("Spotter Note", color = Color(0xFF94A3B8)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                            focusedBorderColor = Color(0xFF00E676),
+                            unfocusedBorderColor = Color(0xFF334155)
+                        )
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(18.dp))
 
-                //action Buttons
-                Row(modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Action Buttons (Implicit Intents: Google Maps & Share)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     // Show on map button
-                    Button( onClick = {
+                    Button(
+                        onClick = {
                             try {
                                 val mapIntent = Intent(
                                     Intent.ACTION_VIEW,
                                     Uri.parse("geo:${spot.latitude},${spot.longitude}?q=${Uri.encode(spot.location)}")
                                 )
                                 context.startActivity(mapIntent)
-
                             } catch (_: Exception) {
                                 AppRepository.navigateTo(Screen.MAP)
                             }
-
                             onDismiss()
-
                         },
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E293B)),
-                        shape = RoundedCornerShape(12.dp)) {
-
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
                         Text("🗺️ Show on Map", fontSize = 12.sp, color = Color.White)
                     }
 
-                    // Share button (System Share implicit intent)
-                    Button( onClick = {
-                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(
-                                    Intent.EXTRA_TEXT,
-                                    "Check out this ${spot.brand} ${spot.model} spotted at ${spot.location} on Exotic Hunt!"
-                                )
+                    // Share button
+                    Button(
+                        onClick = {
+                            try {
+                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(
+                                        Intent.EXTRA_TEXT,
+                                        "Check out this ${spot.brand} ${spot.model} spotted at ${spot.location} on Exotic Hunt!"
+                                    )
+                                }
+                                context.startActivity(Intent.createChooser(shareIntent, "Share Car Spot"))
+                            } catch (_: Exception) {
                             }
-                            context.startActivity(Intent.createChooser(shareIntent, "Share Car Spot")) },
+                        },
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E293B)),
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Text("📤 Share", fontSize = 12.sp, color = Color.White)
                     }
-
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                if (isEditing) {
+                    Spacer(modifier = Modifier.height(12.dp))
 
-                // Save Changes button
-                Button( onClick = { AppRepository.updateSpotDetails(
-                            spotId = spot.id,
-                            newEngine = engine,
-                            newBody = body,
-                            newHp = horsepower,
-                            newNote = note )
-                        onDismiss()
-
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E676)),
-                    shape = RoundedCornerShape(12.dp)){
-                    Text(text = "Save Details",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF0F172A))
-
+                    // Save Changes button (Appears in Edit Mode)
+                    Button(
+                        onClick = {
+                            AppRepository.updateSpotDetails(
+                                spotId = spot.id,
+                                newEngine = engine,
+                                newBody = body,
+                                newHp = horsepower,
+                                newNote = note
+                            )
+                            isEditing = false
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E676)),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text(
+                            text = "Save Details",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF0F172A)
+                        )
+                    }
                 }
             }
-
         }
     }
-
 }
-

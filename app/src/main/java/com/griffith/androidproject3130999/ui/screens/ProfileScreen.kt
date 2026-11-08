@@ -21,6 +21,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -39,154 +41,216 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.griffith.androidproject3130999.data.AppRepository
 
-//Profile Screen
+// Profile Screen with Guest Mode vs Logged-In Form, age stepper, user stats, profile photo picker, and favorite car dropdown
 @Composable
-fun ProfileScreen( modifier: Modifier = Modifier ){
-
-    val isLoggedIn =AppRepository.isLoggedIn
+fun ProfileScreen(
+    onPickAvatar: () -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    val isLoggedIn = AppRepository.isLoggedIn
     val profile = AppRepository.userProfile
     val spots = AppRepository.spots
 
-    // Local form state
-    var name by remember {mutableStateOf(profile.name)}
-    var email by remember {mutableStateOf(profile.email)}
-    var age by remember { mutableStateOf(profile.age) }
-    var country by remember {mutableStateOf(profile.country) }
-    var city by remember { mutableStateOf(profile.city)  }
+    // Local form state synchronized with profile state
+    var name by remember(profile) { mutableStateOf(profile.name) }
+    var email by remember(profile) { mutableStateOf(profile.email) }
+    var age by remember(profile) { mutableStateOf(profile.age) }
+    var country by remember(profile) { mutableStateOf(profile.country) }
+    var city by remember(profile) { mutableStateOf(profile.city) }
+    var isSavedMessageVisible by remember { mutableStateOf(false) }
 
-    Column( modifier = modifier.fillMaxSize()
+    // Favorite Car Dropdown state
+    var isFavDropdownExpanded by remember { mutableStateOf(false) }
+    var selectedFavName by remember(profile, spots) {
+        val favSpot = spots.find { it.id == profile.favoriteCarSpotId }
+        mutableStateOf(
+            if (favSpot != null) "${favSpot.brand} ${favSpot.model}"
+            else if (spots.isNotEmpty()) "${spots.first().brand} ${spots.first().model}"
+            else "Choose your favourite catch"
+        )
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
             .background(Color(0xFF0F172A))
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)) {
-
-        if ( !isLoggedIn){
-
-            // Guest Mode Profile layout
-            Column( modifier = Modifier.fillMaxSize().padding(vertical = 60.dp),
-                horizontalAlignment = Alignment.CenterHorizontally) {
-
-                Box( modifier = Modifier.size(80.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        if (!isLoggedIn) {
+            // Guest Mode / Logged Out Profile Layout
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(vertical = 60.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(80.dp)
                         .clip(CircleShape)
                         .border(1.dp, Color(0xFF00E676), CircleShape)
                         .background(Color(0xFF1E293B)),
-                    contentAlignment = Alignment.Center) {
-
+                    contentAlignment = Alignment.Center
+                ) {
                     Text(text = "👤", fontSize = 36.sp)
                 }
 
-                Spacer(modifier = Modifier.height(20.dp) )
-                Text( text = "Your hunter profile.",
+                Spacer(modifier = Modifier.height(20.dp))
+
+                Text(
+                    text = "Your hunter profile.",
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White  )
+                    color = Color.White
+                )
 
                 Spacer(modifier = Modifier.height(8.dp))
-                Text( text = "Sign in to make this space yours, save your catches, and build a collection worth sharing.",
+
+                Text(
+                    text = "Sign in to make this space yours, save your catches, and build a collection worth sharing.",
                     fontSize = 14.sp,
                     color = Color(0xFF94A3B8),
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 24.dp) )
-
+                    modifier = Modifier.padding(horizontal = 24.dp)
+                )
 
                 Spacer(modifier = Modifier.height(28.dp))
-                Button( onClick = { AppRepository.toggleAuth() },
+
+                Button(
+                    onClick = { AppRepository.toggleAuth() },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E676)),
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.height(48.dp)
-                ){
-                    Text( text = "Sign in or create account",
+                ) {
+                    Text(
+                        text = "Sign in or create account",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF0F172A))
-
+                        color = Color(0xFF0F172A)
+                    )
                 }
-
             }
-        }
-        else{
+        } else {
             // Logged-In User Profile Layout
             Column {
-                Text( text = "BEHIND THE LENS",
+                Text(
+                    text = "BEHIND THE LENS",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Black,
-                    color = Color(0xFF00E676) )
-
-                Row( verticalAlignment = Alignment.CenterVertically) {
-                    Text( text = "Your profile",
+                    color = Color(0xFF00E676)
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "Your profile",
                         fontSize = 28.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White )
-
-                    Text( text = ".",
+                        color = Color.White
+                    )
+                    Text(
+                        text = ".",
                         fontSize = 28.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF00E676) )
-
-
+                        color = Color(0xFF00E676)
+                    )
                 }
-
             }
 
+            // Saved Confirmation Banner
+            if (isSavedMessageVisible) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFF00E676).copy(alpha = 0.2f))
+                        .border(1.dp, Color(0xFF00E676), RoundedCornerShape(12.dp))
+                        .padding(12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "✓ Profile details updated successfully!",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF00E676)
+                    )
+                }
+            }
 
-            //editable Profile Card
-            Column( modifier = Modifier.fillMaxWidth()
+            // Editable Profile Card
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
                     .clip(RoundedCornerShape(24.dp))
                     .background(Color(0xFF161F30))
                     .border(1.dp, Color(0xFF334155), RoundedCornerShape(24.dp))
-                    .padding(20.dp)) {
-
-                Row( verticalAlignment =Alignment.CenterVertically){
-
-                    //Avatar circle
-                    Box(modifier =Modifier.size(72.dp).clip(CircleShape)
+                    .padding(20.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Avatar circle button (Clickable -> Opens Gallery Picker)
+                    Box(
+                        modifier = Modifier
+                            .size(76.dp)
+                            .clip(CircleShape)
                             .border(2.dp, Color(0xFF00E676), CircleShape)
-                            .background(Color(0xFF1E293B)),
-                        contentAlignment = Alignment.Center){
-
-                        Text( text = if (name.length >= 2) name.substring(0, 2).uppercase() else "JO",
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF00E676) )
-
+                            .background(Color(0xFF1E293B))
+                            .clickable { onPickAvatar() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = if (name.length >= 2) name.substring(0, 2).uppercase() else "JO",
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF00E676)
+                            )
+                            Text(
+                                text = "📷 Edit",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                        }
                     }
 
                     Spacer(modifier = Modifier.width(16.dp))
+
                     Column {
-                        Text( text = name,
+                        Text(
+                            text = name,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White )
-
-                        Text( text = "Street collector",
+                            color = Color.White
+                        )
+                        Text(
+                            text = "Street collector",
                             fontSize = 13.sp,
-                            color = Color(0xFF94A3B8) )
-
+                            color = Color(0xFF94A3B8)
+                        )
                         Spacer(modifier = Modifier.height(4.dp))
-
-
-                        Box( modifier = Modifier.clip(RoundedCornerShape(12.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
                                 .border(1.dp, Color(0xFF00E676), RoundedCornerShape(12.dp))
-                                .padding(horizontal = 8.dp, vertical = 2.dp)) {
-
-                            Text( text = "📷 ${spots.size} CATCHES COLLECTED",
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = "📷 ${spots.size} CATCHES COLLECTED",
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF00E676) )
-
+                                color = Color(0xFF00E676)
+                            )
                         }
-
                     }
                 }
 
-                Spacer(modifier = Modifier.height(20.dp) )
+                Spacer(modifier = Modifier.height(20.dp))
 
-                //ditable Fields Form
+                // Editable Fields Form
                 OutlinedTextField(
-
                     value = name,
-                    onValueChange = {name = it},
-                    label = {Text("Your name", color = Color(0xFF94A3B8)) },
+                    onValueChange = { name = it },
+                    label = { Text("Your name", color = Color(0xFF94A3B8)) },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = Color.White,
@@ -194,69 +258,68 @@ fun ProfileScreen( modifier: Modifier = Modifier ){
                         focusedBorderColor = Color(0xFF00E676),
                         unfocusedBorderColor = Color(0xFF334155)
                     )
-
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
 
                 OutlinedTextField(
                     value = email,
-                    onValueChange = { email = it},
-                    label = { Text("Email · only visible to you", color =Color(0xFF94A3B8))},
+                    onValueChange = { email = it },
+                    label = { Text("Email · only visible to you", color = Color(0xFF94A3B8)) },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = Color.White,
                         unfocusedTextColor = Color.White,
                         focusedBorderColor = Color(0xFF00E676),
                         unfocusedBorderColor = Color(0xFF334155)
-
                     )
-
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
 
                 // Age Stepper Control
-                Column(modifier = Modifier.fillMaxWidth()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
                         .background(Color(0xFF0F172A))
                         .border(1.dp, Color(0xFF334155), RoundedCornerShape(12.dp))
-                        .padding(14.dp)) {
-
+                        .padding(14.dp)
+                ) {
                     Text(text = "Age", fontSize = 12.sp, color = Color(0xFF94A3B8))
                     Spacer(modifier = Modifier.height(8.dp))
-
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
-                    ){
-
+                    ) {
                         Box(
-                            modifier = Modifier.size(36.dp)
+                            modifier = Modifier
+                                .size(36.dp)
                                 .clip(CircleShape)
                                 .background(Color(0xFF1E293B))
                                 .clickable { if (age > 18) age-- },
                             contentAlignment = Alignment.Center
-                        ){
+                        ) {
                             Text(text = "−", fontSize = 20.sp, color = Color.White)
-
                         }
 
-                        Text( text = "$age",
+                        Text(
+                            text = "$age",
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White )
+                            color = Color.White
+                        )
 
                         Box(
-                            modifier = Modifier.size(36.dp)
+                            modifier = Modifier
+                                .size(36.dp)
                                 .clip(CircleShape)
                                 .background(Color(0xFF1E293B))
                                 .clickable { age++ },
                             contentAlignment = Alignment.Center
-                        ){
+                        ) {
                             Text(text = "+", fontSize = 20.sp, color = Color.White)
-
                         }
                     }
                 }
@@ -274,14 +337,13 @@ fun ProfileScreen( modifier: Modifier = Modifier ){
                         focusedBorderColor = Color(0xFF00E676),
                         unfocusedBorderColor = Color(0xFF334155)
                     )
-
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
 
                 OutlinedTextField(
                     value = city,
-                    onValueChange = {city = it},
+                    onValueChange = { city = it },
                     label = { Text("City", color = Color(0xFF94A3B8)) },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -294,13 +356,14 @@ fun ProfileScreen( modifier: Modifier = Modifier ){
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Action Buttons for Discard and Save
+                // Action Buttons: Discard & Save
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text( text = "Discard",
+                    Text(
+                        text = "Discard",
                         fontSize = 14.sp,
                         color = Color(0xFF94A3B8),
                         modifier = Modifier
@@ -310,13 +373,15 @@ fun ProfileScreen( modifier: Modifier = Modifier ){
                                 age = profile.age
                                 country = profile.country
                                 city = profile.city
+                                isSavedMessageVisible = false
                             }
-                            .padding(horizontal = 16.dp, vertical = 8.dp)  )
-
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
 
                     Spacer(modifier = Modifier.width(8.dp))
 
-                    Button( onClick ={
+                    Button(
+                        onClick = {
                             AppRepository.updateUserProfile(
                                 profile.copy(
                                     name = name,
@@ -325,56 +390,50 @@ fun ProfileScreen( modifier: Modifier = Modifier ){
                                     country = country,
                                     city = city
                                 )
-
                             )
+                            isSavedMessageVisible = true
                         },
-
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E676)),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-
-                        Text( text = "Save profile",
+                        Text(
+                            text = "Save profile",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF0F172A) )
-
+                            color = Color(0xFF0F172A)
+                        )
                     }
                 }
-
             }
 
             // Stats Cards Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ){
-
+            ) {
                 // Cars spotted card
                 Column(
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
                         .clip(RoundedCornerShape(20.dp))
                         .background(Color(0xFF161F30))
                         .border(1.dp, Color(0xFF334155), RoundedCornerShape(20.dp))
                         .padding(16.dp)
                 ) {
-
                     Text(text = "📷", fontSize = 20.sp)
                     Spacer(modifier = Modifier.height(8.dp))
-
-                    Text( text = "${spots.size}",
+                    Text(text = "${spots.size}",
                         fontSize = 26.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
-
-                    Text(
-                        text = "Cars spotted",
+                    Text( text = "Cars spotted",
                         fontSize = 12.sp,
-                        color = Color(0xFF94A3B8) )
-
+                        color = Color(0xFF94A3B8)
+                    )
                 }
 
-                //Tasks completed card
+                // Tasks completed card
                 Column(
                     modifier = Modifier.weight(1f)
                         .clip(RoundedCornerShape(20.dp))
@@ -382,78 +441,106 @@ fun ProfileScreen( modifier: Modifier = Modifier ){
                         .border(1.dp, Color(0xFF334155), RoundedCornerShape(20.dp))
                         .padding(16.dp)
                 ) {
-                    Text(text ="✓", fontSize = 20.sp,color = Color(0xFF00E676))
+                    Text(text = "✓", fontSize = 20.sp, color = Color(0xFF00E676))
                     Spacer(modifier = Modifier.height(8.dp))
                     Text( text = "${profile.tasksCompleted}",
                         fontSize = 26.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White )
-
-                    Text( text = "Tasks completed",
+                        color = Color.White
+                    )
+                    Text(
+                        text = "Tasks completed",
                         fontSize = 12.sp,
-                        color = Color(0xFF94A3B8) )
-
+                        color = Color(0xFF94A3B8))
                 }
-
-
-
             }
 
-
-            // Dream Garage / Favorite Car Section
+            //Favorite Car Section
             Column(
                 modifier = Modifier.fillMaxWidth()
                     .clip(RoundedCornerShape(24.dp))
                     .background(Color(0xFF161F30))
                     .border(1.dp, Color(0xFF334155), RoundedCornerShape(24.dp))
                     .padding(20.dp)
-            ){
-
+            ) {
                 Text( text = "THE DREAM GARAGE",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Black,
-                    color = Color(0xFF00E676) )
-
-                Text( text = "Favourite car",
+                    color = Color(0xFF00E676)
+                )
+                Text(text = "Favourite car",
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White )
-
+                    color = Color.White
+                )
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                Box(
-                    modifier = Modifier.fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF0F172A))
-                        .border(1.dp, Color(0xFF334155), RoundedCornerShape(12.dp))
-                        .padding(14.dp)
-                ){
+                Box {
+                    Box(
+                        modifier = Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFF0F172A))
+                            .border(1.dp, Color(0xFF334155), RoundedCornerShape(12.dp))
+                            .clickable { isFavDropdownExpanded = true }
+                            .padding(14.dp)
+                    ){
+                        Row(modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text( text = selectedFavName,
+                                fontSize = 14.sp,
+                                color = Color.White)
+                            Text(text = "▾", fontSize = 14.sp, color = Color(0xFF00E676))
 
-                    Text( text = if (spots.isNotEmpty()) "${spots.first().brand} ${spots.first().model}" else "Choose your favourite catch ▾",
-                        fontSize = 14.sp,
-                        color = Color.White )
 
+                        }
+                    }
+
+                    DropdownMenu(
+                        expanded = isFavDropdownExpanded,
+                        onDismissRequest = { isFavDropdownExpanded = false },
+                        modifier = Modifier.background(Color(0xFF1E293B))
+                    ) {
+                        spots.forEach { carSpot ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = "${carSpot.brand} ${carSpot.model}",
+                                        color = Color.White,
+                                        fontSize = 13.sp
+                                    )
+                                },
+                                onClick = {
+                                    selectedFavName = "${carSpot.brand} ${carSpot.model}"
+                                    AppRepository.updateUserProfile(profile.copy(favoriteCarSpotId = carSpot.id))
+                                    isFavDropdownExpanded = false
+                                }
+                            )
+                        }
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                Text( text = "Every hunter has one. Pick a catch that makes you look twice.",
+                Text(
+                    text = "Every hunter has one. Pick a catch that makes you look twice.",
                     fontSize = 12.sp,
-                    color = Color(0xFF94A3B8) )
-
-
+                    color = Color(0xFF94A3B8)
+                )
             }
 
             // Sign out link
-            Text( text = "Sign out of Exotic Hunt",
+            Text(
+                text = "Sign out of Exotic Hunt",
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF2962FF),
-                modifier = Modifier.clickable { AppRepository.toggleAuth() }.padding(vertical = 8.dp) )
-
+                modifier = Modifier
+                    .clickable { AppRepository.toggleAuth() }
+                    .padding(vertical = 8.dp)
+            )
         }
-
-
     }
 }
