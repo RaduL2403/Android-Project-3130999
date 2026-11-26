@@ -1,4 +1,5 @@
 // Radu Lupu 3130999
+
 package com.griffith.androidproject3130999.ui.components
 
 import androidx.compose.foundation.background
@@ -26,13 +27,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.griffith.androidproject3130999.data.Screen
 
-// Bottom navigation bar with 5 destinations and prominent central Camera button
+
+// Bottom navigation bar
 @Composable
-fun BottomNavBar(
-    activeScreen: Screen,
-    onScreenSelected: (Screen) -> Unit,
-    modifier: Modifier = Modifier
-) {
+fun BottomNavBar(activeScreen: Screen, onScreenSelected: (Screen) -> Unit, modifier: Modifier = Modifier)
+    {
     Box(
         modifier = modifier
             .fillMaxWidth()

@@ -23,7 +23,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.griffith.androidproject3130999.data.AppRepository
 
-//Reusable card component displayed when no account is connected
+//card component displayed when no account is connected
+
 @Composable
 fun NoAccountCard(
     featureName: String = "this feature",
@@ -39,7 +40,7 @@ fun NoAccountCard(
         Spacer(modifier = Modifier.height(12.dp))
 
         Text(
-            text = "No Account Connected",
+            text ="No Account Connected",
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
             color = Color(0xFF111827)

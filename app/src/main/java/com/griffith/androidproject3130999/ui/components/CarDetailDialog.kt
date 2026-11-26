@@ -302,7 +302,7 @@ fun CarDetailDialog(
                         Text("🗺️ Show on Map", fontSize = 12.sp, color = Color.White)
                     }
 
-                    // Share button
+                    //Share button
                     Button(
                         onClick = {
                             try {
@@ -328,7 +328,7 @@ fun CarDetailDialog(
                 if (isEditing) {
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    // Save Changes button (Appears in Edit Mode)
+                    //Save Changes button
                     Button(
                         onClick = {
                             AppRepository.updateSpotDetails(
@@ -339,6 +339,7 @@ fun CarDetailDialog(
                                 newNote = note
                             )
                             isEditing = false
+
                         },
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E676)),
@@ -352,7 +353,12 @@ fun CarDetailDialog(
                         )
                     }
                 }
+
+
             }
         }
     }
+
+
+
 }

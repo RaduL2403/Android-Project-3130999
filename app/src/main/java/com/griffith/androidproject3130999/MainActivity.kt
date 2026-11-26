@@ -57,6 +57,7 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.res.painterResource
@@ -70,6 +71,7 @@ import androidx.compose.ui.text.font.FontWeight
 import com.griffith.androidproject3130999.data.AppRepository
 import com.griffith.androidproject3130999.data.CarRarity
 import com.griffith.androidproject3130999.data.CarSpot
+import com.griffith.androidproject3130999.sensors.SensorHelper
 import com.griffith.androidproject3130999.ui.components.BottomNavBar
 import com.griffith.androidproject3130999.ui.components.CarDetailDialog
 import com.griffith.androidproject3130999.ui.components.HeaderBar
@@ -96,9 +98,21 @@ class MainActivity : ComponentActivity() {
 
 //Scaffold hosting header, bottom navigation bar, and active screen contentt
 @Composable
-fun MainScaffold() {
+fun MainScaffold(){
 
+    val context = LocalContext.current
     val currentScreen = AppRepository.currentScreen
+
+    //manage hardware sensor
+    DisposableEffect(context){
+        val sensorHelper = SensorHelper(context)
+
+        sensorHelper.startListening()
+        onDispose {
+            sensorHelper.stopListening()
+        }
+
+    }
 
     // System Camera launcher
     val takePictureLauncher = rememberLauncherForActivityResult(

@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.griffith.androidproject3130999.data.CarRarity
 
-//Pill tag badge displaying the car rarity
+//tag badge displaying the car rarity
 @Composable
 fun RarityBadge(rarity: CarRarity, modifier: Modifier = Modifier){
     Text(

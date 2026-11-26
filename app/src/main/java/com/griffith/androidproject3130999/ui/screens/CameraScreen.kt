@@ -71,6 +71,8 @@ fun CameraScreen(
 
                 }
 
+
+
                 // Viewfinder target
                 Box(
                     modifier = Modifier.size(260.dp, 180.dp).border(2.dp, Color(0xFF00E676), RoundedCornerShape(16.dp))
@@ -108,8 +110,6 @@ fun CameraScreen(
                     Text(text = "✕", fontSize = 16.sp, color = Color.White)
 
                 }
-
-
             }
 
             // Bottom Shutter Controls Bar

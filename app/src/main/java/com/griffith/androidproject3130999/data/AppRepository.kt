@@ -5,16 +5,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-//state manager for the app
-//Uses Jetpack Compose state primitives ( mutableStateOf )
-
+// State manager for the app
 object AppRepository {
 
-    // checkin if user is logged in
+    // Check if user is logged in
     var isLoggedIn by mutableStateOf(true)
         private set
 
-    //current User Profile
+    // Current User Profile
     var userProfile by mutableStateOf(SampleData.defaultProfile)
         private set
 
@@ -22,11 +20,11 @@ object AppRepository {
     var currentScreen by mutableStateOf(Screen.ACTIVITY)
         private set
 
-    //weather Info
+    // Weather Info
     var weather by mutableStateOf(SampleData.sampleWeather)
         private set
 
-    //Daily Tasks
+    // Daily Tasks
     var tasks by mutableStateOf(SampleData.sampleTasks)
         private set
 
@@ -42,69 +40,102 @@ object AppRepository {
     var activeDetailSpot by mutableStateOf<CarSpot?>(null)
         private set
 
+    // Light sensor reading (in Lux units)
+    var currentLux by mutableStateOf(300f)
+        private set
 
+    // Night spotting mode (lux < 40 lux)
+    val isNightMode: Boolean
+        get() = currentLux < 40f
 
-    //  State Mutation Actions
+    // Total phone shake triggers count
+    var shakeCount by mutableStateOf(0)
+        private set
+
+    // Updating light sensor value and weather status
+    fun updateLightSensor(lux: Float) {
+        currentLux = lux
+        if (lux < 40f) {
+            weather = weather.copy(
+                condition = "Night Spotting",
+                description = "Low-light hunting conditions"
+            )
+        } else {
+            weather = weather.copy(
+                condition = "Light rain",
+                description = "Great spotting weather"
+            )
+        }
+    }
+
+    // Shake event trigger (refreshes Spot of the Day)
+    fun onPhoneShakeDetected() {
+        shakeCount++
+        if (spots.isNotEmpty()) {
+            val randomSpot = spots.random()
+            spotOfTheDay = randomSpot
+        }
+    }
 
     //Toggle authentication state
     fun toggleAuth() {
         isLoggedIn = !isLoggedIn
     }
 
-    //Navigate to a specific tab
-    fun navigateTo(screen: Screen){
+    // Navigate to a specific tab
+    fun navigateTo(screen: Screen) {
         currentScreen = screen
     }
 
-    // open the popup for a specific car spot
-    fun openSpotDetail(spot: CarSpot){
+    // Open the popup for a specific car spot
+    fun openSpotDetail(spot: CarSpot) {
         activeDetailSpot = spot
     }
 
-    //close the active car detail popup
-    fun closeSpotDetail(){
+    // Close the active car detail popup
+    fun closeSpotDetail() {
         activeDetailSpot = null
     }
 
-    //toggle completion status of a daily task
-    fun toggleTaskCompletion(taskId: String){
-        if (  !isLoggedIn ) return
+    // Toggle completion status of a daily task
+    fun toggleTaskCompletion(taskId: String) {
+        if (!isLoggedIn) return
         tasks = tasks.map { task ->
-            if (task.id == taskId){
+            if (task.id == taskId) {
                 task.copy(isCompleted = !task.isCompleted)
-            }
-            else{
+            } else {
                 task
             }
         }
     }
 
-    // Update user profile information
-    fun updateUserProfile(updated: UserProfile){
+    //Update user profile information
+    fun updateUserProfile(updated: UserProfile) {
         if (!isLoggedIn) return
         userProfile = updated
     }
 
     //Update technical specs for a car spot
-    fun updateSpotDetails( spotId: String, newEngine: String, newBody: String, newHp: String, newNote: String) {
-        spots = spots.map {spot ->
+    fun updateSpotDetails(spotId: String, newEngine: String, newBody: String, newHp: String, newNote: String) {
+        spots = spots.map { spot ->
             if(spot.id == spotId) {
                 spot.copy(
                     engineType = newEngine,
                     bodyType = newBody,
                     horsepower = newHp,
-                    note = newNote )
-            }
-            else{
+                    note = newNote
+                )
+            } else {
                 spot
             }
         }
-        if (spotOfTheDay.id == spotId){
+        if (spotOfTheDay.id == spotId) {
             spotOfTheDay = spotOfTheDay.copy(
                 engineType = newEngine,
                 bodyType = newBody,
                 horsepower = newHp,
-                note = newNote )
+                note = newNote
+            )
         }
 
         activeDetailSpot = activeDetailSpot?.copy(
@@ -115,8 +146,8 @@ object AppRepository {
         )
     }
 
-    //adding a new captured car spot
-    fun addNewSpot(spot: CarSpot){
+    // Add a new captured car spot
+    fun addNewSpot(spot: CarSpot) {
         if (!isLoggedIn) return
 
         spots = listOf(spot) + spots
@@ -126,12 +157,10 @@ object AppRepository {
         )
     }
 
-    //Update profile avatar image
-    fun setProfileAvatar(uri: String){
+    // Update profile avatar image
+    fun setProfileAvatar(uri: String) {
         if (!isLoggedIn) return
 
         userProfile = userProfile.copy(avatarUri = uri)
     }
-
-
 }

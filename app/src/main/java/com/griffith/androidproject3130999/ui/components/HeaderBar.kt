@@ -48,7 +48,7 @@ fun HeaderBar( modifier: Modifier = Modifier){
         Row(verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
 
-            // Auth toggle badge
+            //Auth toggle badge
             Box(modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))
                     .background(if (isLoggedIn) Color(0xFFE8F5E9) else Color(0xFFFFEBEE))
@@ -61,7 +61,7 @@ fun HeaderBar( modifier: Modifier = Modifier){
                     color = if (isLoggedIn) Color(0xFF2E7D32) else Color(0xFFC62828))
             }
 
-            // Streak counter badge
+            //Streak counter badge
             Row( modifier = Modifier
                     .clip(RoundedCornerShape(20.dp))
                     .background(Color(0xFFFFF3E0))
@@ -78,7 +78,7 @@ fun HeaderBar( modifier: Modifier = Modifier){
 
             }
 
-            // Profile avatar button (Navigates to Profile screen)
+            // Profile avatar button
             Box(modifier = Modifier
                     .size(38.dp)
                     .clip(CircleShape)

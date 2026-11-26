@@ -1,4 +1,4 @@
-// Radu Lupu 3130999
+//Radu Lupu 3130999
 package com.griffith.androidproject3130999.ui.screens
 
 import androidx.compose.foundation.background
@@ -38,11 +38,11 @@ import com.griffith.androidproject3130999.ui.components.NoAccountCard
 import com.griffith.androidproject3130999.ui.components.RarityBadge
 import com.griffith.androidproject3130999.ui.components.rarityBorder
 
-// Main Activity feed screen showing weather, featured spot, daily tasks checklist, and latest collection
+// Main Activity feed screen
+
 @Composable
-fun ActivityScreen(
-    modifier: Modifier = Modifier
-) {
+fun ActivityScreen(modifier: Modifier = Modifier){
+
     val weather = AppRepository.weather
     val spot = AppRepository.spotOfTheDay
     val tasks = AppRepository.tasks
@@ -53,16 +53,16 @@ fun ActivityScreen(
     val totalCount = tasks.size
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
+        modifier = modifier.fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
+
+
     ) {
         // Weather Banner Card
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
+            modifier = Modifier.fillMaxWidth()
                 .clip(RoundedCornerShape(20.dp))
                 .background(Color.White)
                 .border(1.dp, Color(0xFFE0F2FE), RoundedCornerShape(20.dp))
@@ -70,11 +70,11 @@ fun ActivityScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                modifier = Modifier
-                    .size(48.dp)
+                modifier = Modifier.size(48.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .background(Color(0xFFE0F2FE)),
                 contentAlignment = Alignment.Center
+
             ) {
                 Text(text = "🌧️", fontSize = 24.sp)
             }
@@ -92,37 +92,34 @@ fun ActivityScreen(
                     color = Color(0xFF64748B)
                 )
             }
+
+
         }
 
-        // Spot of the Day Hero Card (Clickable -> Opens Detail Popup)
+        //Spot of the Day Hero Card
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
+            modifier = Modifier.fillMaxWidth()
                 .clip(RoundedCornerShape(24.dp))
                 .background(Color(0xFF1E293B))
                 .rarityBorder(spot.rarity)
                 .clickable { AppRepository.openSpotDetail(spot) }
         ) {
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(220.dp)
-                    .background(Color(0xFF0F172A)),
+                modifier = Modifier.fillMaxWidth().height(220.dp).background(Color(0xFF0F172A)),
                 contentAlignment = Alignment.Center
-            ) {
+            ){
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(text = "🏎️", fontSize = 72.sp)
                     Text(
-                        text = "${spot.brand} ${spot.model}",
+                        text= "${spot.brand} ${spot.model}",
                         fontSize = 14.sp,
-                        color = Color.White.copy(alpha = 0.7f)
-                    )
+                        color = Color.White.copy(alpha = 0.7f) )
+
                 }
 
                 // Spot of the Day tag
                 Box(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
+                    modifier = Modifier.align(Alignment.TopStart)
                         .padding(14.dp)
                         .clip(RoundedCornerShape(20.dp))
                         .background(Color.Black.copy(alpha = 0.6f))
@@ -132,15 +129,15 @@ fun ActivityScreen(
                         text = "SPOT OF THE DAY",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
+                        color = Color.White )
+
+
                 }
 
                 RarityBadge(
                     rarity = spot.rarity,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(14.dp)
+                    modifier = Modifier.align(Alignment.TopEnd).padding(14.dp)
+
                 )
             }
 
@@ -193,10 +190,11 @@ fun ActivityScreen(
                     color = Color(0xFF0F172A)
                 )
 
-                // Dynamic progress wheel indicator
+                //progress wheel indicator
                 Box(
                     modifier = Modifier.size(44.dp),
                     contentAlignment = Alignment.Center
+
                 ) {
                     CircularProgressIndicator(
                         progress = { if (totalCount > 0) completedCount.toFloat() / totalCount else 0f },
@@ -209,28 +207,31 @@ fun ActivityScreen(
                         text = "$completedCount/$totalCount",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF0F172A)
-                    )
+                        color = Color(0xFF0F172A) )
+
                 }
+
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            if (!isLoggedIn) {
+            if ( !isLoggedIn ){
                 NoAccountCard(featureName = "daily tasks")
-            } else {
+
+            } else{
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    tasks.forEach { task ->
+                    tasks.forEach{ task ->
                         TaskItemRow(
                             task = task,
                             onToggle = { AppRepository.toggleTaskCompletion(task.id) }
                         )
                     }
                 }
+
             }
         }
 
-        // Latest Captures Preview Section
+        // Latest Captures preview section
         Column(
             modifier = Modifier
                 .fillMaxWidth()
