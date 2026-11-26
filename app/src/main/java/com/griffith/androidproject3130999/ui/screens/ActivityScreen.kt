@@ -96,6 +96,76 @@ fun ActivityScreen(modifier: Modifier = Modifier){
 
         }
 
+        //Hardware sensor Card
+        Column(
+            modifier = Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(Color(0xFF1E293B))
+                .padding(16.dp)
+        ){
+            Text(
+                text= "LIVE SENSOR",
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Black,
+                color = Color(0xFF00E676) )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(
+                modifier =Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ){
+                Column{
+                    Text(
+                        text= "💡 Light: ${AppRepository.currentLux.toInt()} lx | 🌡️ ${AppRepository.weather.tempC}°C",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White )
+                    Text(
+                        text = if(AppRepository.isNightMode) "🌙 Night Spotting Mode" else "☀️ Daytime Spotting Mode",
+                        fontSize = 12.sp,
+                        color = if(AppRepository.isNightMode) Color(0xFF90CAF9) else Color(0xFFFFB74D) )
+
+                }
+
+                Box(
+                    modifier = Modifier.clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFF00E676))
+                        .clickable { AppRepository.onPhoneShakeDetected() }
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = "👋 Shake (${AppRepository.shakeCount})",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF000000)
+                    )
+                }
+
+            }
+        }
+
+        // Shake gesture banner
+        AppRepository.shakeFeedbackMessage?.let{ feedback ->
+            Box(
+                modifier = Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color(0xFF1E293B))
+                    .border(1.dp, Color(0xFF00E676), RoundedCornerShape(16.dp))
+                    .clickable { AppRepository.dismissShakeFeedback() }
+                    .padding(14.dp)
+
+            ) {
+                Text(
+                    text = feedback,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF00E676)
+                )
+            }
+        }
+
         //Spot of the Day Hero Card
         Column(
             modifier = Modifier.fillMaxWidth()
@@ -104,10 +174,9 @@ fun ActivityScreen(modifier: Modifier = Modifier){
                 .rarityBorder(spot.rarity)
                 .clickable { AppRepository.openSpotDetail(spot) }
         ) {
-            Box(
-                modifier = Modifier.fillMaxWidth().height(220.dp).background(Color(0xFF0F172A)),
-                contentAlignment = Alignment.Center
-            ){
+            Box( modifier = Modifier.fillMaxWidth().height(220.dp).background(Color(0xFF0F172A)),
+                contentAlignment = Alignment.Center){
+
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(text = "🏎️", fontSize = 72.sp)
                     Text(
@@ -117,7 +186,7 @@ fun ActivityScreen(modifier: Modifier = Modifier){
 
                 }
 
-                // Spot of the Day tag
+                // Spot of the day tag
                 Box(
                     modifier = Modifier.align(Alignment.TopStart)
                         .padding(14.dp)

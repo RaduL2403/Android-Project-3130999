@@ -40,6 +40,10 @@ object AppRepository {
     var activeDetailSpot by mutableStateOf<CarSpot?>(null)
         private set
 
+    // Selected car spot on the Map page
+    var selectedMapSpot by mutableStateOf<CarSpot?>(null)
+        private set
+
     // Light sensor reading (in Lux units)
     var currentLux by mutableStateOf(300f)
         private set
@@ -52,32 +56,54 @@ object AppRepository {
     var shakeCount by mutableStateOf(0)
         private set
 
-    // Updating light sensor value and weather status
+    //Shake notification banner
+    var shakeFeedbackMessage by mutableStateOf<String?>(null)
+        private set
+
+    //Updating light sensor value and weather status
     fun updateLightSensor(lux: Float) {
         currentLux = lux
-        if (lux < 40f) {
+        if (lux < 40f){
             weather = weather.copy(
                 condition = "Night Spotting",
                 description = "Low-light hunting conditions"
             )
+
         } else {
             weather = weather.copy(
                 condition = "Light rain",
                 description = "Great spotting weather"
             )
         }
+
     }
 
-    // Shake event trigger (refreshes Spot of the Day)
+    //Updating temperature sensor reading
+    fun updateTemperatureSensor(tempC: Float) {
+        weather = weather.copy(tempC = tempC.toInt())
+    }
+
+    // Shake event (refreshes Spot of the Day)
     fun onPhoneShakeDetected() {
         shakeCount++
         if (spots.isNotEmpty()) {
-            val randomSpot = spots.random()
+            val randomSpot = spots.filter { it.id != spotOfTheDay.id }.randomOrNull() ?: spots.random()
             spotOfTheDay = randomSpot
+            shakeFeedbackMessage = "👋 Shake Motion Detected! Refreshed Spot of the Day to ${randomSpot.brand} ${randomSpot.model}"
         }
     }
 
-    //Toggle authentication state
+    //Dismiss shake notification banner
+    fun dismissShakeFeedback() {
+        shakeFeedbackMessage = null
+    }
+
+    // Select a car spot on the Map screen
+    fun selectMapSpot(spot: CarSpot?) {
+        selectedMapSpot = spot
+    }
+
+    // Toggle authentication state
     fun toggleAuth() {
         isLoggedIn = !isLoggedIn
     }

@@ -284,15 +284,8 @@ fun CarDetailDialog(
                     // Show on map button
                     Button(
                         onClick = {
-                            try {
-                                val mapIntent = Intent(
-                                    Intent.ACTION_VIEW,
-                                    Uri.parse("geo:${spot.latitude},${spot.longitude}?q=${Uri.encode(spot.location)}")
-                                )
-                                context.startActivity(mapIntent)
-                            } catch (_: Exception) {
-                                AppRepository.navigateTo(Screen.MAP)
-                            }
+                            AppRepository.selectMapSpot(spot)
+                            AppRepository.navigateTo(Screen.MAP)
                             onDismiss()
                         },
                         modifier = Modifier.weight(1f),

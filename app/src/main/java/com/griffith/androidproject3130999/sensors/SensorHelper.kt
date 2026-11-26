@@ -22,6 +22,9 @@ class SensorHelper(context:Context) : SensorEventListener{
     // Accelerometer sensor
     private val accelerometer = sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
 
+    // Temperature sensor
+    private val tempSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_AMBIENT_TEMPERATURE)
+
     // Shake detection
     private var lastShakeTime: Long = 0
     private val shakeThreshold = 12.5f
@@ -30,6 +33,7 @@ class SensorHelper(context:Context) : SensorEventListener{
     fun startListening(){
         lightSensor?.let { sensor -> sensorManager?.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL) }
         accelerometer?.let { sensor -> sensorManager?.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL) }
+        tempSensor?.let { sensor -> sensorManager?.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL) }
     }
 
     // not listening to sensors to save battery when off (not in use)
@@ -46,6 +50,12 @@ class SensorHelper(context:Context) : SensorEventListener{
                 val lux= event.values[0]
                 AppRepository.updateLightSensor(lux)
 
+            }
+
+            Sensor.TYPE_AMBIENT_TEMPERATURE -> {
+                // Reading temperature
+                val temp = event.values[0]
+                AppRepository.updateTemperatureSensor(temp)
             }
 
             Sensor.TYPE_ACCELEROMETER -> {

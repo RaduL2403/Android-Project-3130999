@@ -42,6 +42,7 @@ import com.griffith.androidproject3130999.data.CarRarity
 import com.griffith.androidproject3130999.data.CarSpot
 import com.griffith.androidproject3130999.data.Screen
 
+
 // Camera Screen with live viewfinder and shutter controls
 @Composable
 fun CameraScreen(
@@ -49,11 +50,11 @@ fun CameraScreen(
     onTriggerGalleryIntent: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Review mode state (false = live camera viewfinder, true = post capture review screen  )
+    // Review mode (false = live camera viewfinder, true = post capture review screen  )
     var isReviewingCapture by remember { mutableStateOf(false) }
 
     if (!isReviewingCapture) {
-        // Live Camera Viewfinder
+        // Live Camera
         Box(modifier = modifier.fillMaxSize().background(Color(0xFF0F172A) )) {
             // Viewfinder Preview Canvas
             Box(
@@ -78,7 +79,7 @@ fun CameraScreen(
                     modifier = Modifier.size(260.dp, 180.dp).border(2.dp, Color(0xFF00E676), RoundedCornerShape(16.dp))
                 )
 
-                // Top Tag: Camera preview · Demo
+                //Camera preview (tag)
                 Box(
                     modifier = Modifier.align(Alignment.TopStart)
                         .padding(20.dp)
@@ -87,10 +88,10 @@ fun CameraScreen(
                         .padding(horizontal = 14.dp, vertical = 6.dp)
 
                 ){
-                    Text( text = "Camera preview · Demo",
+                    Text( text = if (AppRepository.isNightMode) "🌙 Night Spotting Mode · Demo" else "Camera preview · Demo",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = if (AppRepository.isNightMode) Color(0xFF90CAF9) else Color.White
                     )
 
 
@@ -112,7 +113,7 @@ fun CameraScreen(
                 }
             }
 
-            // Bottom Shutter Controls Bar
+            // Bottom shutter controls Bar
             Box(
                 modifier = Modifier.fillMaxWidth()
                     .height(90.dp)
@@ -120,6 +121,7 @@ fun CameraScreen(
                     .background(Color(0xFF0B0F17))
                     .padding(horizontal = 24.dp),
                 contentAlignment = Alignment.Center
+
             ){
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -140,7 +142,7 @@ fun CameraScreen(
 
                     }
 
-                    // Large shutter button
+                    //Large shutter button
                     Box(
                         modifier = Modifier.size(68.dp)
                             .clip(CircleShape)
@@ -163,9 +165,7 @@ fun CameraScreen(
                             .clickable { onTriggerGalleryIntent() },
                         contentAlignment = Alignment.Center
                     ) {
-
                         Text(text = "🖼️", fontSize = 20.sp)
-
 
                     }
                 }
@@ -289,12 +289,12 @@ fun CameraScreen(
 
                 Spacer(modifier = Modifier.height(28.dp) )
 
-                // Bottom Action Buttons: Delete & Retake vs Save with Details
+                //Buttons for Delete and Retake - Save with details
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Delete & retake button
+                    // Delete and retake button
                     Button(
                         onClick = { isReviewingCapture = false },
                         modifier = Modifier.weight(1f).height(48.dp),
@@ -311,7 +311,7 @@ fun CameraScreen(
                         )
                     }
 
-                    //Save with details button
+                    //Save details button
                     Button(
                         onClick ={
                             val newSpot =CarSpot(
@@ -330,12 +330,14 @@ fun CameraScreen(
 
                             AppRepository.addNewSpot(newSpot)
                             AppRepository.navigateTo(Screen.ALBUM)
+
                         },
                         modifier = Modifier.weight(1f).height(48.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2962FF)),
                         shape = RoundedCornerShape(12.dp)
+
                     ) {
-                        Text(text = "Save with details",
+                        Text( text = "Save with details",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White

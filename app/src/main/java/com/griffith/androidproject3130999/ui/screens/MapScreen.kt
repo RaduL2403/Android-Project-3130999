@@ -44,7 +44,10 @@ fun MapScreen( modifier: Modifier = Modifier) {
     val spots = AppRepository.spots
 
     //Active selected spot on the map
-    var selectedMapSpot by remember {mutableStateOf<CarSpot?>(spots.firstOrNull() )}
+    var selectedMapSpot by remember(AppRepository.selectedMapSpot){
+        mutableStateOf(AppRepository.selectedMapSpot ?: spots.firstOrNull())
+
+    }
 
     Column(modifier = modifier.fillMaxSize()
             .background(Color(0xFFF0F6F8))
