@@ -88,7 +88,7 @@ fun CameraScreen(
                         .padding(horizontal = 14.dp, vertical = 6.dp)
 
                 ){
-                    Text( text = if (AppRepository.isNightMode) "🌙 Night Spotting Mode · Demo" else "Camera preview · Demo",
+                    Text( text = if (AppRepository.isNightMode) "🌙 Night Spotting Mode · Live" else "Camera preview · Live",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (AppRepository.isNightMode) Color(0xFF90CAF9) else Color.White
@@ -223,7 +223,7 @@ fun CameraScreen(
                 modifier = Modifier.fillMaxWidth().padding(20.dp)
 
             ) {
-                Text(text = "CAPTURE DETAILS · DEMO IDENTIFICATION",
+                Text(text = "CAPTURE DETAILS · AI IDENTIFICATION",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Black,
                     color = Color(0xFF94A3B8) )

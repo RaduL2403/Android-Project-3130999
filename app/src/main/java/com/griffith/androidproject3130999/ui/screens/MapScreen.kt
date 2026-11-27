@@ -19,6 +19,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.griffith.androidproject3130999.data.AppRepository
 import com.griffith.androidproject3130999.data.CarSpot
+import com.griffith.androidproject3130999.sensors.LocationHelper
 
 //interactive Map Screen
 @Composable
@@ -46,6 +49,53 @@ fun MapScreen( modifier: Modifier = Modifier) {
     //Active selected spot on the map
     var selectedMapSpot by remember(AppRepository.selectedMapSpot){
         mutableStateOf(AppRepository.selectedMapSpot ?: spots.firstOrNull())
+    }
+
+    //Filter states
+    var selectedCategoryFilter by remember { mutableStateOf("All categories") }
+    var isCategoryDropdownExpanded by remember { mutableStateOf(false) }
+
+    var selectedRadiusFilter by remember { mutableStateOf("All distances") }
+    var isRadiusDropdownExpanded by remember { mutableStateOf(false) }
+
+    // Map zoom
+    var zoomLevel by remember { mutableStateOf(1.0f) }
+
+    val categoryOptions = listOf(
+        "All categories" to spots.size,
+        "Supercar" to spots.count { it.rarity.label.contains("SUPERCAR", ignoreCase = true) },
+        "Hypercar" to spots.count { it.rarity.label.contains("HYPERCAR", ignoreCase = true) },
+        "Track Edition" to spots.count { it.rarity.label.contains("TRACK", ignoreCase = true) },
+        "Exotic" to spots.count { it.rarity.label.contains("EXOTIC", ignoreCase = true) },
+        "Common" to spots.count { it.rarity.label.contains("COMMON", ignoreCase = true) }
+    )
+    val radiusOptions = listOf("Within 1 km", "Within 2 km", "Within 5 km", "All distances")
+
+    val categoryFiltered = if (selectedCategoryFilter == "All categories") {
+        spots
+    } else {
+        spots.filter { spot ->
+            spot.rarity.label.contains(selectedCategoryFilter, ignoreCase = true) ||
+            spot.rarity.name.contains(selectedCategoryFilter, ignoreCase = true)
+        }
+    }
+
+    val maxRadiusMeters = when(selectedRadiusFilter){
+        "Within 1 km" -> 1000
+        "Within 2 km" -> 2000
+        "Within 5 km" -> 5000
+        else -> Int.MAX_VALUE
+
+    }
+
+    val filteredSpots = categoryFiltered.filter { spot ->
+        val distMeters = LocationHelper.calculateDistanceMeters(
+            LocationHelper.DUBLIN_CENTER_LAT,
+            LocationHelper.DUBLIN_CENTER_LNG,
+            spot.latitude,
+            spot.longitude
+        )
+        distMeters <= maxRadiusMeters
 
     }
 
@@ -65,7 +115,7 @@ fun MapScreen( modifier: Modifier = Modifier) {
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF0F172A))
-            Text( text = "Demo sightings · Dublin, Ireland",
+            Text( text = "Street sightings · Dublin, Ireland",
                 fontSize = 13.sp,
                 color = Color(0xFF64748B))
 
@@ -76,21 +126,64 @@ fun MapScreen( modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically){
 
-            Box(modifier = Modifier.clip(RoundedCornerShape(12.dp))
-                    .background(Color.White)
-                    .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Box {
+                Box(modifier = Modifier.clip(RoundedCornerShape(12.dp))
+                        .background(Color.White)
+                        .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(12.dp))
+                        .clickable { isCategoryDropdownExpanded = true }
+                        .padding(horizontal = 12.dp, vertical = 8.dp)) {
 
-                Text(text = "Show All supercars ▾", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                    Text(text = "Show $selectedCategoryFilter ▾",fontSize = 12.sp,fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
 
+                }
+
+                DropdownMenu(
+                    expanded = isCategoryDropdownExpanded,
+                    onDismissRequest = {isCategoryDropdownExpanded = false },
+                    modifier = Modifier.background(Color.White)
+
+                ) {
+                    categoryOptions.forEach { (catName,count) ->
+                        DropdownMenuItem(
+                            text = { Text("$catName ($count)", fontSize = 12.sp, color = Color(0xFF0F172A)) },
+                            onClick = {
+                                selectedCategoryFilter = catName
+                                isCategoryDropdownExpanded = false
+
+                            }
+                        )
+                    }
+                }
             }
 
-            Box(modifier = Modifier.clip(RoundedCornerShape(12.dp))
-                    .background(Color.White)
-                    .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Box {
+                Box(modifier = Modifier.clip(RoundedCornerShape(12.dp))
+                        .background(Color.White)
+                        .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(12.dp))
+                        .clickable { isRadiusDropdownExpanded = true }
+                        .padding(horizontal = 12.dp, vertical = 8.dp)){
 
-                Text(text = "Within 2 kilometers ▾", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                    Text(text = "$selectedRadiusFilter ▾", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+
+                }
+
+                DropdownMenu(
+                    expanded = isRadiusDropdownExpanded,
+                    onDismissRequest = { isRadiusDropdownExpanded = false },
+                    modifier = Modifier.background(Color.White)
+                ) {
+                    radiusOptions.forEach { rad ->
+                        DropdownMenuItem(
+                            text = { Text(rad, fontSize = 12.sp, color = Color(0xFF0F172A)) },
+                            onClick = {
+                                selectedRadiusFilter = rad
+                                isRadiusDropdownExpanded = false
+
+                            }
+                        )
+                    }
+
+                }
 
 
             }
@@ -105,7 +198,7 @@ fun MapScreen( modifier: Modifier = Modifier) {
 
             Spacer(modifier = Modifier.width(6.dp))
 
-            Text(text = "${spots.size} catches in this area",
+            Text(text = "${filteredSpots.size} catches in this area",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF475569))
@@ -145,7 +238,7 @@ fun MapScreen( modifier: Modifier = Modifier) {
                     .background(Color.White)
                     .padding(horizontal = 12.dp, vertical = 6.dp)){
 
-                Text(text = "Grafton Street, Dublin · 2 km radius",
+                Text(text = "Grafton Street, Dublin · $selectedRadiusFilter",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF0F172A))
@@ -157,14 +250,24 @@ fun MapScreen( modifier: Modifier = Modifier) {
             Column( modifier = Modifier.align(Alignment.TopEnd).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)) {
 
-                MapControlButton(symbol= "+")
-                MapControlButton(symbol= "−")
-                MapControlButton(symbol = "🎯")
+                MapControlButton(
+                    symbol = "+",
+                    onClick = { if (zoomLevel <2.0f) zoomLevel += 0.25f }
+                )
+                MapControlButton(
+                    symbol = "−",
+                    onClick = { if (zoomLevel >0.5f) zoomLevel -= 0.25f }
+                )
+
+                MapControlButton(
+                    symbol = "🎯",
+                    onClick = { zoomLevel = 1.0f; selectedMapSpot = spots.firstOrNull() }
+                )
 
             }
 
             //User s Current Location Blue Dot
-            Box( modifier = Modifier.size(16.dp)
+            Box( modifier = Modifier.size(( 16 * zoomLevel ).dp)
                     .align(Alignment.Center)
                     .clip(CircleShape)
                     .background(Color(0xFF2962FF))
@@ -173,14 +276,19 @@ fun MapScreen( modifier: Modifier = Modifier) {
             )
 
             //Water-Drop Pin Markers for Cars on Map
-            spots.forEachIndexed {index,spot ->
-                val alignment = when (index % 4){
+            filteredSpots.forEach{ spot ->
+                val originalIndex = spots.indexOfFirst { it.id == spot.id }.coerceAtLeast(0)
+
+                val alignment = when (originalIndex % 4){
                     0 -> Alignment.TopStart
-                    1 ->Alignment.TopEnd
-                    2 ->Alignment.BottomStart
-                    else ->Alignment.CenterEnd
+                    1 -> Alignment.TopEnd
+                    2 -> Alignment.BottomStart
+                    else -> Alignment.CenterEnd
 
                 }
+
+                val pinStart = (originalIndex * 30 * zoomLevel + 30).dp
+                val pinTop = (originalIndex * 40 * zoomLevel + 60).dp
 
                 MapWaterDropPin(
                     spot = spot,
@@ -188,8 +296,8 @@ fun MapScreen( modifier: Modifier = Modifier) {
                     onClick = { selectedMapSpot = spot },
                     modifier = Modifier.align(alignment).padding(
 
-                            start = (index * 30 + 30).dp,
-                            top = (index * 40 + 60).dp,
+                            start = pinStart,
+                            top = pinTop,
                             end = 30.dp,
                             bottom = 60.dp
 
@@ -215,7 +323,7 @@ fun MapScreen( modifier: Modifier = Modifier) {
 
                 }
 
-                Text(text = "235 m —",
+                Text(text = "${(235 / zoomLevel).toInt()} m —",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF475569))
@@ -227,6 +335,14 @@ fun MapScreen( modifier: Modifier = Modifier) {
 
         //Pin "Community Catch" detail card
         selectedMapSpot?.let {spot ->
+            val distMeters = LocationHelper.calculateDistanceMeters(
+                LocationHelper.DUBLIN_CENTER_LAT,
+                LocationHelper.DUBLIN_CENTER_LNG,
+                spot.latitude,
+                spot.longitude
+            )
+            val formattedDistance = LocationHelper.formatDistance(distMeters)
+
             Column( modifier = Modifier.fillMaxWidth()
                     .clip(RoundedCornerShape(24.dp))
                     .background(Color.White)
@@ -272,7 +388,7 @@ fun MapScreen( modifier: Modifier = Modifier) {
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF0F172A))
 
-                Text( text = "${spot.location} · ${spot.timestamp}",
+                Text( text = "${spot.location} · $formattedDistance · ${spot.timestamp}",
                     fontSize = 13.sp,
                     color = Color(0xFF64748B) )
 
@@ -313,11 +429,12 @@ fun MapScreen( modifier: Modifier = Modifier) {
 
 //component for zoom control for maap
 @Composable
-private fun MapControlButton( symbol: String){
+private fun MapControlButton(symbol: String, onClick: () -> Unit = {}) {
     Box( modifier = Modifier.size(36.dp)
             .clip(RoundedCornerShape(10.dp))
             .background(Color.White)
-            .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(10.dp)),
+            .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(10.dp))
+            .clickable { onClick() },
         contentAlignment = Alignment.Center){
 
         Text(text = symbol, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
