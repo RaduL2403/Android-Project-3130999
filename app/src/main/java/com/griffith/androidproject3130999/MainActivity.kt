@@ -144,28 +144,11 @@ fun MainScaffold(){
     val pickGalleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri ->
-        if (uri != null ) {
-            val newSpot =CarSpot(
-                id = "gallery_${System.currentTimeMillis()}",
-                brand = "Porsche",
-                model = "911 GT3",
-                trim = "Touring",
-                rarity = CarRarity.TRACK_EDITION,
-                location = "Docklands, Dublin",
-                timestamp = "Imported from Gallery",
-                weatherDescription = "Sunny · 20°C",
-                spotterName = AppRepository.userProfile.name,
-                spotterInitials = "JO",
-                note = "Imported from phone gallery."
-
-            )
-
-            AppRepository.addNewSpot(newSpot)
-            AppRepository.navigateTo(Screen.ALBUM)
+        if (uri != null){
+            AppRepository.setPickedGalleryUri(uri.toString())
+            AppRepository.navigateTo(Screen.CAMERA)
 
         }
-
-
     }
 
     // Profile Avatar Launcher

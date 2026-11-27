@@ -1,6 +1,10 @@
 // Radu Lupu 3130999
+
 package com.griffith.androidproject3130999.ui.screens
 
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -35,6 +39,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -173,6 +180,7 @@ fun ProfileScreen(
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF00E676)
+
                     )
                 }
             }
@@ -185,9 +193,26 @@ fun ProfileScreen(
                     .background(Color(0xFF161F30))
                     .border(1.dp, Color(0xFF334155), RoundedCornerShape(24.dp))
                     .padding(20.dp)
+
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    // Avatar circle button (Clickable -> Opens Gallery Picker)
+                Row(verticalAlignment = Alignment.CenterVertically){
+                    //Avatar circle button
+                    val context = LocalContext.current
+                    val avatarBitmap = remember(profile.avatarUri) {
+                        if (!profile.avatarUri.isNullOrEmpty()) {
+                            try {
+                                val uri = Uri.parse(profile.avatarUri)
+                                val stream = context.contentResolver.openInputStream(uri)
+                                val bm = BitmapFactory.decodeStream(stream)
+
+                                stream?.close()
+                                bm?.asImageBitmap()
+
+                            } catch (_: Exception) { null  }
+                        } else null
+
+                    }
+
                     Box(
                         modifier = Modifier
                             .size(76.dp)
@@ -197,25 +222,37 @@ fun ProfileScreen(
                             .clickable { onPickAvatar() },
                         contentAlignment = Alignment.Center
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = if (name.length >= 2) name.substring(0, 2).uppercase() else "JO",
-                                fontSize = 22.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF00E676)
+                        if(avatarBitmap != null){
+                            Image(
+                                bitmap = avatarBitmap,
+                                contentDescription = "Avatar",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
                             )
-                            Text(
-                                text = "📷 Edit",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
+                        } else{
+                            Column(horizontalAlignment = Alignment.CenterHorizontally){
+                                Text(
+                                    text = if (name.length >= 2) name.substring(0, 2).uppercase() else "JO",
+                                    fontSize = 22.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF00E676)
+                                )
+
+                                Text(
+                                    text = "📷 Edit",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+
+                            }
                         }
+
                     }
 
-                    Spacer(modifier = Modifier.width(16.dp))
+                    Spacer(modifier = Modifier.width(16.dp) )
 
-                    Column {
+                    Column{
                         Text(
                             text = name,
                             fontSize = 20.sp,

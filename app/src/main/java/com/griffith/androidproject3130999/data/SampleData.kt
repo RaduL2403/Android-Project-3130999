@@ -3,6 +3,8 @@
 
 package com.griffith.androidproject3130999.data
 
+import com.griffith.androidproject3130999.R
+
 //initial demo
 object SampleData {
 
@@ -58,7 +60,8 @@ object SampleData {
         topSpeed = "325 km/h",
         year = "2023",
         latitude = 53.3418,
-        longitude = -6.2599
+        longitude = -6.2599,
+        imageResId = R.drawable.lambo_huracan
     )
 
     // Collection preview & album list
@@ -81,7 +84,8 @@ object SampleData {
             topSpeed = "318 km/h",
             year = "2022",
             latitude = 53.3468,
-            longitude = -6.2415
+            longitude = -6.2415,
+            imageResId = R.drawable.porsche_911
         ),
         CarSpot(
             id = "lambo_huracan",
@@ -101,7 +105,8 @@ object SampleData {
             topSpeed = "325 km/h",
             year = "2023",
             latitude = 53.3418,
-            longitude = -6.2599
+            longitude = -6.2599,
+            imageResId = R.drawable.lambo_huracan
         ),
         CarSpot(
             id = "mclaren_720s",
@@ -121,7 +126,8 @@ object SampleData {
             topSpeed = "341 km/h",
             year = "2021",
             latitude = 53.3454,
-            longitude = -6.2642
+            longitude = -6.2642,
+            imageResId = R.drawable.mclaren_720s
         ),
         CarSpot(
             id = "ferrari_f8",
@@ -141,7 +147,8 @@ object SampleData {
             topSpeed = "340 km/h",
             year = "2022",
             latitude = 53.3283,
-            longitude = -6.2285
+            longitude = -6.2285,
+            imageResId = com.griffith.androidproject3130999.R.drawable.ferrari_f8
         ),
         CarSpot(
             id = "bmw_m3",
@@ -161,7 +168,8 @@ object SampleData {
             topSpeed = "290 km/h",
             year = "2023",
             latitude = 53.3498,
-            longitude = -6.2603
+            longitude = -6.2603,
+            imageResId = com.griffith.androidproject3130999.R.drawable.bmw_m3
         )
     )
 

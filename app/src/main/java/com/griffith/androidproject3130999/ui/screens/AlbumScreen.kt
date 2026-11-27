@@ -1,7 +1,12 @@
 // Radu Lupu 3130999
+
 package com.griffith.androidproject3130999.ui.screens
 
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +37,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -392,6 +400,19 @@ private fun AlbumGridCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val context = LocalContext.current
+    val bitmap = remember(spot.imageUri) {
+        if (!spot.imageUri.isNullOrEmpty()) {
+            try {
+                val uri = Uri.parse(spot.imageUri)
+                val stream = context.contentResolver.openInputStream(uri)
+                val bm = BitmapFactory.decodeStream(stream)
+                stream?.close()
+                bm?.asImageBitmap()
+            } catch (_: Exception) { null }
+        } else null
+    }
+
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
@@ -408,7 +429,28 @@ private fun AlbumGridCard(
                 .background(Color(0xFF1E293B)),
             contentAlignment = Alignment.Center
         ) {
-            Text(text = "🏎️", fontSize = 28.sp)
+            if (bitmap != null){
+                Image(
+                    bitmap = bitmap,
+                    contentDescription = spot.model,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+
+                )
+
+            } else if (spot.imageResId != null) {
+                Image(
+                    painter = painterResource(id = spot.imageResId),
+                    contentDescription = spot.model,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            } else{
+                Text(text ="🏎️", fontSize = 28.sp)
+
+            }
+
+
         }
 
         Spacer(modifier = Modifier.height(6.dp))

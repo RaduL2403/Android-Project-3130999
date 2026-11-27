@@ -2,8 +2,13 @@
 package com.griffith.androidproject3130999.ui.components
 
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -35,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -108,6 +114,20 @@ fun CarDetailDialog(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
+                val detailBitmap = remember(spot.imageUri){
+                    if (!spot.imageUri.isNullOrEmpty() ){
+                        try {
+                            val uri = Uri.parse(spot.imageUri)
+                            val stream = context.contentResolver.openInputStream(uri)
+                            val bm = BitmapFactory.decodeStream(stream)
+                            stream?.close()
+                            bm?.asImageBitmap()
+                        } catch (_: Exception) {null }
+
+                    } else null
+
+                }
+
                 // Car Image Header
                 Box(
                     modifier = Modifier
@@ -117,13 +137,31 @@ fun CarDetailDialog(
                         .background(Color(0xFF1E293B)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(text = "🏎️", fontSize = 60.sp)
-                        Text(
-                            text = "${spot.brand} ${spot.model}",
-                            fontSize = 13.sp,
-                            color = Color.White.copy(alpha = 0.7f)
+                    if(detailBitmap != null){
+                        Image(
+                            bitmap = detailBitmap,
+                            contentDescription = spot.model,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
                         )
+                    } else if (spot.imageResId != null) {
+                        Image(
+                            painter = painterResource(id = spot.imageResId),
+                            contentDescription = spot.model,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else{
+                        Column(horizontalAlignment = Alignment.CenterHorizontally){
+                            Text(text = "🏎️", fontSize = 60.sp)
+                            Text(
+                                text = "${spot.brand} ${spot.model}",
+                                fontSize = 13.sp,
+                                color = Color.White.copy(alpha = 0.7f)
+                            )
+
+                        }
+
                     }
                 }
 

@@ -40,6 +40,10 @@ object AppRepository {
     var activeDetailSpot by mutableStateOf<CarSpot?>(null)
         private set
 
+    // Picked gallery image URI for AI Review Screen (not really AI yet)
+    var pickedGalleryUri by mutableStateOf<String?>(null)
+        private set
+
     // Selected car spot on the Map page
     var selectedMapSpot by mutableStateOf<CarSpot?>(null)
         private set
@@ -98,13 +102,18 @@ object AppRepository {
         shakeFeedbackMessage = null
     }
 
-    // Select a car spot on the Map screen
+    //Select a car spot on the Map screen
     fun selectMapSpot(spot: CarSpot?) {
         selectedMapSpot = spot
     }
 
-    // Toggle authentication state
-    fun toggleAuth() {
+    // Set picked gallery URI for AI Review
+    fun setPickedGalleryUri(uri: String?){
+        pickedGalleryUri = uri
+    }
+
+    //Toggle authentication state
+    fun toggleAuth(){
         isLoggedIn = !isLoggedIn
     }
 
