@@ -48,25 +48,26 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.griffith.androidproject3130999.data.AppRepository
 
-// Profile Screen with Guest Mode vs Logged-In Form, age stepper, user stats, profile photo picker, and favorite car dropdown
+
+// Profile Screen
+
 @Composable
-fun ProfileScreen(
-    onPickAvatar: () -> Unit = {},
-    modifier: Modifier = Modifier
-) {
+fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier ) {
+    val context = LocalContext.current
     val isLoggedIn = AppRepository.isLoggedIn
     val profile = AppRepository.userProfile
     val spots = AppRepository.spots
 
-    // Local form state synchronized with profile state
+    // Local states synchronized with profile state
     var name by remember(profile) { mutableStateOf(profile.name) }
     var email by remember(profile) { mutableStateOf(profile.email) }
     var age by remember(profile) { mutableStateOf(profile.age) }
-    var country by remember(profile) { mutableStateOf(profile.country) }
-    var city by remember(profile) { mutableStateOf(profile.city) }
-    var isSavedMessageVisible by remember { mutableStateOf(false) }
+    var country by remember(profile) { mutableStateOf(profile.country)}
+    var city by remember(profile) { mutableStateOf(profile.city)}
+    var isSavedMessageVisible by remember { mutableStateOf(false)}
 
-    // Favorite Car Dropdown state
+
+    // Favorite car dropdown state
     var isFavDropdownExpanded by remember { mutableStateOf(false) }
     var selectedFavName by remember(profile, spots) {
         val favSpot = spots.find { it.id == profile.favoriteCarSpotId }
@@ -84,15 +85,17 @@ fun ProfileScreen(
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
+
     ) {
-        if (!isLoggedIn) {
-            // Guest Mode / Logged Out Profile Layout
+        if (!isLoggedIn){
+            // Guest Mode / Logged out profile layout
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(vertical = 60.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
-            ) {
+
+            ){
                 Box(
                     modifier = Modifier
                         .size(80.dp)
@@ -102,6 +105,7 @@ fun ProfileScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(text = "👤", fontSize = 36.sp)
+
                 }
 
                 Spacer(modifier = Modifier.height(20.dp))
@@ -121,6 +125,7 @@ fun ProfileScreen(
                     color = Color(0xFF94A3B8),
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 24.dp)
+
                 )
 
                 Spacer(modifier = Modifier.height(28.dp))
@@ -136,18 +141,21 @@ fun ProfileScreen(
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF0F172A)
+
                     )
                 }
             }
-        } else {
-            // Logged-In User Profile Layout
+        } else{
+            // Logged-In user profile
             Column {
                 Text(
                     text = "BEHIND THE LENS",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Black,
                     color = Color(0xFF00E676)
+
                 )
+
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = "Your profile",
@@ -161,11 +169,12 @@ fun ProfileScreen(
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF00E676)
                     )
+
                 }
             }
 
-            // Saved Confirmation Banner
-            if (isSavedMessageVisible) {
+            // Saved confirmation banner
+            if (isSavedMessageVisible){
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -185,7 +194,7 @@ fun ProfileScreen(
                 }
             }
 
-            // Editable Profile Card
+            //Editable profile card
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -426,7 +435,9 @@ fun ProfileScreen(
                                     age = age,
                                     country = country,
                                     city = city
-                                )
+                                ),
+                                context = context
+
                             )
                             isSavedMessageVisible = true
                         },
@@ -438,7 +449,9 @@ fun ProfileScreen(
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF0F172A)
+
                         )
+
                     }
                 }
             }

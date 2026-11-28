@@ -1,6 +1,7 @@
 // Radu Lupu 3130999
 package com.griffith.androidproject3130999.data
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -64,6 +65,43 @@ object AppRepository {
     var shakeFeedbackMessage by mutableStateOf<String?>(null)
         private set
 
+    //Loading userr profile details from SharedPreferences
+    fun loadPersistedData(context: Context){
+        val prefs = context.getSharedPreferences("ExoticHuntPrefs", Context.MODE_PRIVATE)
+        val savedName = prefs.getString("user_name", null)
+        val savedEmail = prefs.getString("user_email", null)
+        val savedAge = prefs.getInt("user_age", -1)
+        val savedCountry = prefs.getString("user_country", null)
+        val savedCity = prefs.getString("user_city", null)
+        val savedAvatar = prefs.getString("user_avatar", null)
+
+        if(savedName != null){
+            userProfile = userProfile.copy(
+                name = savedName,
+                email = savedEmail ?: userProfile.email,
+                age = if (savedAge !=-1) savedAge else userProfile.age,
+                country = savedCountry ?: userProfile.country,
+                city = savedCity ?: userProfile.city,
+                avatarUri = savedAvatar ?: userProfile.avatarUri
+
+            )
+        }
+
+    }
+
+    // Persist user profile details to SharedPreferences
+    private fun persistUserProfile(context: Context) {
+        val prefs = context.getSharedPreferences("ExoticHuntPrefs", Context.MODE_PRIVATE)
+        prefs.edit()
+            .putString("user_name", userProfile.name)
+            .putString("user_email", userProfile.email)
+            .putInt("user_age", userProfile.age)
+            .putString("user_country", userProfile.country)
+            .putString("user_city", userProfile.city)
+            .putString("user_avatar", userProfile.avatarUri)
+            .apply()
+    }
+
     //Updating light sensor value and weather status
     fun updateLightSensor(lux: Float) {
         currentLux = lux
@@ -87,16 +125,33 @@ object AppRepository {
         weather = weather.copy(tempC = tempC.toInt())
     }
 
-    // Shake event (refreshes Spot of the Day)
+    // Shake event (refreshes Spot of the Day and creates more weather-based tasks )
     fun onPhoneShakeDetected(){
         shakeCount++
 
         if (spots.isNotEmpty()) {
             val randomSpot = spots.filter {it.id != spotOfTheDay.id }.randomOrNull() ?: spots.random()
             spotOfTheDay = randomSpot
-            shakeFeedbackMessage = "👋 Shake Motion Detected! Refreshed Spot of the Day to ${randomSpot.brand} ${randomSpot.model}"
+            shakeFeedbackMessage = "👋 Shake Motion Detected! Refreshed Spot of the Day & Daily Tasks"
+        }
+
+        //task generation based on weather and more car brands
+        tasks = if (isNightMode) {
+            listOf(
+                DailyTask("task_1", "McLaren 720S", "Capture headlamp glow in light Dublin rain", false, "McLaren"),
+                DailyTask("task_2", "Aston Martin DBS", "Find a supercar reflected on a wet street", false, "Aston Martin"),
+                DailyTask("task_3", "Audi RS6", "Spot wet street reflections near Docklands", false, "Audi")
+            )
+        } else{
+            listOf(
+                DailyTask("task_1", "Bugatti Chiron", "Capture a hypercar under clear Dublin sky", false, "Bugatti"),
+                DailyTask("task_2", "Lexus LFA", "Spot V10 engine sound reflection near Grafton St", false, "Lexus"),
+                DailyTask("task_3", "Mercedes-AMG GT", "Capture a coupe contrasting overcast sky", false, "Mercedes")
+            )
 
         }
+
+
     }
 
     //Dismiss shake notification banner
@@ -147,9 +202,11 @@ object AppRepository {
     }
 
     //Update user profile information
-    fun updateUserProfile(updated: UserProfile) {
+    fun updateUserProfile(updated: UserProfile, context: Context? = null){
         if (!isLoggedIn) return
+
         userProfile = updated
+        context?.let { persistUserProfile(it) }
     }
 
     //Update technical specs for a car spot
@@ -195,9 +252,11 @@ object AppRepository {
     }
 
     // Update profile avatar image
-    fun setProfileAvatar(uri: String) {
+    fun setProfileAvatar(uri: String, context: Context? = null) {
         if (!isLoggedIn) return
 
         userProfile = userProfile.copy(avatarUri = uri)
+        context?.let { persistUserProfile(it)}
     }
 }
+

@@ -86,6 +86,7 @@ import com.griffith.androidproject3130999.ui.theme.AndroidProject3130999Theme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppRepository.loadPersistedData(this)
         enableEdgeToEdge()
         setContent {
             AndroidProject3130999Theme{
@@ -156,7 +157,7 @@ fun MainScaffold(){
         contract = ActivityResultContracts.GetContent()
     ) { uri ->
         if (uri != null) {
-            AppRepository.setProfileAvatar(uri.toString())
+            AppRepository.setProfileAvatar(uri.toString(), context = context)
         }
     }
 
