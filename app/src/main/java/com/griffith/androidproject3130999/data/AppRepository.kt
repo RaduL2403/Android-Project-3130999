@@ -88,12 +88,14 @@ object AppRepository {
     }
 
     // Shake event (refreshes Spot of the Day)
-    fun onPhoneShakeDetected() {
+    fun onPhoneShakeDetected(){
         shakeCount++
+
         if (spots.isNotEmpty()) {
-            val randomSpot = spots.filter { it.id != spotOfTheDay.id }.randomOrNull() ?: spots.random()
+            val randomSpot = spots.filter {it.id != spotOfTheDay.id }.randomOrNull() ?: spots.random()
             spotOfTheDay = randomSpot
             shakeFeedbackMessage = "👋 Shake Motion Detected! Refreshed Spot of the Day to ${randomSpot.brand} ${randomSpot.model}"
+
         }
     }
 
@@ -107,8 +109,8 @@ object AppRepository {
         selectedMapSpot = spot
     }
 
-    // Set picked gallery URI for AI Review
-    fun setPickedGalleryUri(uri: String?){
+    //gallery uri for AI review
+    fun updatePickedGalleryUri(uri: String?){
         pickedGalleryUri = uri
     }
 
@@ -117,18 +119,18 @@ object AppRepository {
         isLoggedIn = !isLoggedIn
     }
 
-    // Navigate to a specific tab
+    //Navigate to a specific tab
     fun navigateTo(screen: Screen) {
         currentScreen = screen
     }
 
-    // Open the popup for a specific car spot
+    //Open the popup for a specific car spot
     fun openSpotDetail(spot: CarSpot) {
         activeDetailSpot = spot
     }
 
-    // Close the active car detail popup
-    fun closeSpotDetail() {
+    //Close the active car detail popup
+    fun closeSpotDetail(){
         activeDetailSpot = null
     }
 

@@ -1,10 +1,16 @@
-// Radu Lupu 3130999
+//Radu Lupu 3130999
 
 
 package com.griffith.androidproject3130999.ui.screens
 
+import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +30,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,17 +51,39 @@ import com.griffith.androidproject3130999.data.CarSpot
 import com.griffith.androidproject3130999.data.Screen
 
 
-// Camera Screen with live viewfinder and shutter controls
+// Camera Screen
 @Composable
-fun CameraScreen(
-    onTriggerCameraIntent: () -> Unit,
-    onTriggerGalleryIntent: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    // Review mode (false = live camera viewfinder, true = post capture review screen  )
-    var isReviewingCapture by remember { mutableStateOf(false) }
+fun CameraScreen(onTriggerCameraIntent: () -> Unit, onTriggerGalleryIntent: () -> Unit, modifier: Modifier = Modifier ){
+    val context = LocalContext.current
+    val pickedUri = AppRepository.pickedGalleryUri
 
-    if (!isReviewingCapture) {
+    // Review mode (false = live camera viewfinder, true = post capture review screen)
+    var isReviewingCapture by remember { mutableStateOf(false)}
+
+    val isReviewing = isReviewingCapture || pickedUri != null
+
+    var brandInput by remember(pickedUri) { mutableStateOf(if (pickedUri != null) "Aston Martin" else "Lamborghini") }
+    var modelInput by remember(pickedUri) { mutableStateOf(if (pickedUri != null) "DBS Superleggera" else "Huracan EVO") }
+    var selectedRarity by remember(pickedUri) { mutableStateOf(if (pickedUri != null) CarRarity.EXOTIC else CarRarity.SUPERCAR) }
+
+    val galleryBitmap = remember(pickedUri){
+        if (!pickedUri.isNullOrEmpty()){
+            try {
+                val uri = Uri.parse(pickedUri)
+                val stream = context.contentResolver.openInputStream(uri)
+                val bm = BitmapFactory.decodeStream(stream)
+
+                stream?.close()
+                bm?.asImageBitmap()
+
+            } catch (_: Exception){
+                null
+            }
+        } else null
+
+    }
+
+    if (!isReviewing) {
         // Live Camera
         Box(modifier = modifier.fillMaxSize().background(Color(0xFF0F172A) )) {
             // Viewfinder Preview Canvas
@@ -63,7 +93,7 @@ fun CameraScreen(
 
             ){
 
-                //Car subject preview
+                //Car preview
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text( text = "🏎️", fontSize = 96.sp)
                     Text( text = "Align car inside reticle frame",
@@ -74,12 +104,12 @@ fun CameraScreen(
 
 
 
-                // Viewfinder target
+                //Viewfinder target
                 Box(
                     modifier = Modifier.size(260.dp, 180.dp).border(2.dp, Color(0xFF00E676), RoundedCornerShape(16.dp))
                 )
 
-                //Camera preview (tag)
+                //Camera preview (a tag)
                 Box(
                     modifier = Modifier.align(Alignment.TopStart)
                         .padding(20.dp)
@@ -174,21 +204,33 @@ fun CameraScreen(
         }
 
     } else{
-        // Post-Capture Review screen
+
+        // post-capture review screen
+        var isBrandDropdownExpanded by remember { mutableStateOf(false) }
+        val brandOptions = listOf("Aston Martin", "Bugatti","Lexus","Audi","Mercedes-AMG","Porsche", "Lamborghini", "Ferrari", "McLaren", "BMW")
+
         Column(
-            modifier =modifier.fillMaxSize()
+            modifier = modifier.fillMaxSize()
                 .background(Color(0xFF0B0F17))
                 .verticalScroll(rememberScrollState())
-        ){
-            // Captured Image Header Area
+        ) {
+            //Captured image header
             Box(
                 modifier = Modifier.fillMaxWidth().height(320.dp).background(Color(0xFF1E293B)),
                 contentAlignment = Alignment.Center
-
             ) {
-                Text(text ="🏎️", fontSize =100.sp)
+                if (galleryBitmap != null) {
+                    Image(
+                        bitmap = galleryBitmap,
+                        contentDescription = "Captured car",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Text(text = "🏎️", fontSize = 100.sp)
+                }
 
-                //Top Tag: review capture
+                //AI review capture
                 Box(
                     modifier = Modifier.align(Alignment.TopStart)
                         .padding(20.dp)
@@ -196,49 +238,101 @@ fun CameraScreen(
                         .background(Color.Black.copy(alpha = 0.6f))
                         .padding(horizontal = 14.dp, vertical = 6.dp)
                 ) {
-                    Text(text = "Review your capture",
+                    Text(
+                        text = "🤖 AI SCANNING PHOTO · Review capture",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
-
+                        color = Color(0xFF00E676)
                     )
                 }
 
-                //Close Button
+                // Close Button
                 Box(
                     modifier = Modifier.align(Alignment.TopEnd).padding(20.dp)
                         .size(36.dp)
                         .clip(CircleShape)
                         .background(Color.Black.copy(alpha = 0.6f))
-                        .clickable { isReviewingCapture = false },
+                        .clickable {
+                            AppRepository.updatePickedGalleryUri(null)
+                            isReviewingCapture = false
+                        },
                     contentAlignment = Alignment.Center
                 ) {
                     Text(text = "✕", fontSize = 16.sp, color = Color.White)
-
                 }
+
             }
 
-            // AI Identification summary
+            // AI Identification (kind of))
             Column(
                 modifier = Modifier.fillMaxWidth().padding(20.dp)
-
             ) {
-                Text(text = "CAPTURE DETAILS · AI IDENTIFICATION",
+                Text(
+                    text = "CAPTURE DETAILS · AI IDENTIFICATION",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Black,
-                    color = Color(0xFF94A3B8) )
+                    color = Color(0xFF94A3B8)
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Dropdown for brand selector
+                Box {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFF1E293B))
+                            .border(1.dp, Color(0xFF00E676), RoundedCornerShape(12.dp))
+                            .clickable { isBrandDropdownExpanded = true }
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                    ) {
+                        Text(
+                            text = "Brand: $brandInput ▾",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF00E676)
+                        )
 
 
-                Spacer(modifier = Modifier.height(6.dp))
+                    }
 
-                Text( text = "Lamborghini Huracan",
-                    fontSize = 26.sp,
+                    DropdownMenu(
+                        expanded = isBrandDropdownExpanded,
+                        onDismissRequest = { isBrandDropdownExpanded = false },
+                        modifier = Modifier.background(Color(0xFF1E293B))
+                    ) {
+                        brandOptions.forEach { brandName ->
+                            DropdownMenuItem(
+                                text = { Text(brandName,color = Color.White, fontSize = 13.sp) },
+                                onClick ={
+                                    brandInput = brandName
+                                    if (brandName == "Aston Martin") modelInput = "DBS Superleggera"
+                                    if (brandName == "Lexus") modelInput = "LFA"
+                                    if (brandName == "Bugatti") modelInput = "Chiron"
+                                    if (brandName == "Audi") modelInput = "RS6 Avant"
+                                    if (brandName == "Mercedes-AMG") modelInput = "GT Black Series"
+                                    isBrandDropdownExpanded = false
+                                }
+
+                            )
+
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    text = "$brandInput $modelInput",
+                    fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
-                )
-                Spacer(modifier = Modifier.height(18.dp))
 
-                // Metadata Grid
+                )
+
+                Spacer(modifier = Modifier.height(18.dp) )
+
+                //Meta data grid
                 Row(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(text = "Location", fontSize = 12.sp, color = Color(0xFF64748B))
@@ -247,97 +341,78 @@ fun CameraScreen(
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
+
                         )
 
-                        Text(text ="Sample location", fontSize = 11.sp, color = Color(0xFF64748B))
                     }
 
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(text = "Date", fontSize = 12.sp, color = Color(0xFF64748B))
-                        Text(text= "October 25, 2026",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White)
-
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(text = "Time", fontSize = 12.sp, color = Color(0xFF64748B))
-                        Text( text ="11:09 PM",
-                            fontSize =14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        )
-                    }
-
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(modifier = Modifier.weight(1f)){
                         Text(text = "Weather", fontSize = 12.sp, color = Color(0xFF64748B))
                         Text(
-                            text = "Light rain · 14°C",
+                            text = "${AppRepository.weather.condition} · ${AppRepository.weather.tempC}°C",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
-                        )
 
-                        Text(text = "Sample weather", fontSize = 11.sp, color = Color(0xFF64748B))
+                        )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(28.dp) )
+                Spacer(modifier = Modifier.height(28.dp))
 
                 //Buttons for Delete and Retake - Save with details
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Delete and retake button
+                    //Delete and retake button
                     Button(
-                        onClick = { isReviewingCapture = false },
+                        onClick = {
+                            AppRepository.updatePickedGalleryUri(null)
+                            isReviewingCapture = false
+                        },
                         modifier = Modifier.weight(1f).height(48.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
                         border = BorderStroke(1.dp, Color(0xFF334155)),
                         shape = RoundedCornerShape(12.dp)
-
                     ) {
                         Text(
                             text = "Delete & retake",
                             fontSize = 13.sp,
                             color = Color.White
-
                         )
                     }
 
-                    //Save details button
+                    // Save details button
                     Button(
-                        onClick ={
-                            val newSpot =CarSpot(
+                        onClick = {
+                            val newSpot = CarSpot(
                                 id = "capture_${System.currentTimeMillis()}",
-                                brand = "Lamborghini",
-                                model = "Huracan EVO",
-                                trim = "LP 640-4",
-                                rarity = CarRarity.SUPERCAR,
+                                brand = brandInput,
+                                model = modelInput,
+                                trim = "Performance",
+                                rarity = selectedRarity,
                                 location = "Grafton Street, Dublin",
                                 timestamp = "Just now",
-                                weatherDescription = "Light rain · 14°C",
+                                weatherDescription = "${AppRepository.weather.condition} · ${AppRepository.weather.tempC}°C",
                                 spotterName = AppRepository.userProfile.name,
                                 spotterInitials = "JO",
-                                note = "Captured live on Grafton Street, Dublin."
+                                note = "Captured live on Grafton Street, Dublin.",
+                                imageUri = pickedUri
                             )
 
                             AppRepository.addNewSpot(newSpot)
+                            AppRepository.updatePickedGalleryUri(null)
+                            isReviewingCapture = false
                             AppRepository.navigateTo(Screen.ALBUM)
 
                         },
                         modifier = Modifier.weight(1f).height(48.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2962FF)),
                         shape = RoundedCornerShape(12.dp)
-
                     ) {
-                        Text( text = "Save with details",
+                        Text(
+                            text = "Save with details",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
@@ -348,7 +423,7 @@ fun CameraScreen(
 
                 }
             }
-        }
 
+        }
     }
 }

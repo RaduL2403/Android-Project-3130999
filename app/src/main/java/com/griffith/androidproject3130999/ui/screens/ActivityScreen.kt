@@ -1,8 +1,15 @@
 //Radu Lupu 3130999
 package com.griffith.androidproject3130999.ui.screens
 
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +30,7 @@ import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -166,7 +174,25 @@ fun ActivityScreen(modifier: Modifier = Modifier){
             }
         }
 
+
         //Spot of the Day Hero Card
+        val context = LocalContext.current
+        val spotBitmap = remember(spot.imageUri){
+            if (!spot.imageUri.isNullOrEmpty()) {
+                try{
+                    val uri = Uri.parse(spot.imageUri)
+                    val stream = context.contentResolver.openInputStream(uri)
+                    val bm = BitmapFactory.decodeStream(stream)
+
+                    stream?.close()
+                    bm?.asImageBitmap()
+
+                } catch (_: Exception) {null}
+            } else null
+
+
+        }
+
         Column(
             modifier = Modifier.fillMaxWidth()
                 .clip(RoundedCornerShape(24.dp))
@@ -177,12 +203,30 @@ fun ActivityScreen(modifier: Modifier = Modifier){
             Box( modifier = Modifier.fillMaxWidth().height(220.dp).background(Color(0xFF0F172A)),
                 contentAlignment = Alignment.Center){
 
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(text = "🏎️", fontSize = 72.sp)
-                    Text(
-                        text= "${spot.brand} ${spot.model}",
-                        fontSize = 14.sp,
-                        color = Color.White.copy(alpha = 0.7f) )
+                if(spotBitmap != null){
+                    Image(
+                        bitmap = spotBitmap,
+                        contentDescription = spot.model,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else if (spot.imageResId !=null) {
+                    Image(
+                        painter = painterResource(id = spot.imageResId),
+                        contentDescription = spot.model,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+
+                    )
+                } else{
+                    Column(horizontalAlignment = Alignment.CenterHorizontally){
+                        Text(text = "🏎️", fontSize = 72.sp)
+                        Text(
+                            text= "${spot.brand} ${spot.model}",
+                            fontSize = 14.sp,
+                            color = Color.White.copy(alpha = 0.7f) )
+
+                    }
 
                 }
 
@@ -416,9 +460,22 @@ private fun CaptureRowItem(
     spot: CarSpot,
     onClick: () -> Unit
 ) {
+    val context = LocalContext.current
+    val itemBitmap = remember(spot.imageUri ){
+        if (!spot.imageUri.isNullOrEmpty()) {
+            try {
+                val uri = Uri.parse(spot.imageUri)
+                val stream = context.contentResolver.openInputStream(uri)
+                val bm =BitmapFactory.decodeStream(stream)
+                stream?.close()
+                bm?.asImageBitmap()
+
+            } catch (_: Exception) {null }
+        } else null
+    }
+
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
+        modifier = Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(Color(0xFFF8FAFC))
             .clickable { onClick() }
@@ -434,8 +491,27 @@ private fun CaptureRowItem(
                     .background(Color(0xFF1E293B)),
                 contentAlignment = Alignment.Center
             ) {
-                Text(text = "🏎️", fontSize = 24.sp)
+                if(itemBitmap != null) {
+                    Image(
+                        bitmap = itemBitmap,
+                        contentDescription = spot.model,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+
+                    )
+                } else if(spot.imageResId != null){
+                    Image(
+                        painter = painterResource(id = spot.imageResId),
+                        contentDescription = spot.model,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else{
+                    Text(text = "🏎️", fontSize = 24.sp)
+                }
+
             }
+
 
             Spacer(modifier = Modifier.width(14.dp))
 
@@ -451,6 +527,8 @@ private fun CaptureRowItem(
                     fontSize = 13.sp,
                     color = Color(0xFF64748B)
                 )
+
+
             }
         }
 
@@ -458,6 +536,7 @@ private fun CaptureRowItem(
             RarityBadge(rarity = spot.rarity)
             Spacer(modifier = Modifier.width(8.dp))
             Text(text = "›", fontSize = 20.sp, color = Color(0xFF94A3B8))
+
         }
     }
 }

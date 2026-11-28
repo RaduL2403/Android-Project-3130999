@@ -145,7 +145,7 @@ fun MainScaffold(){
         contract = ActivityResultContracts.GetContent()
     ) { uri ->
         if (uri != null){
-            AppRepository.setPickedGalleryUri(uri.toString())
+            AppRepository.updatePickedGalleryUri(uri.toString())
             AppRepository.navigateTo(Screen.CAMERA)
 
         }
