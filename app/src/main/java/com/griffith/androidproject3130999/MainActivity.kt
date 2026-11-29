@@ -4,12 +4,14 @@
 package com.griffith.androidproject3130999
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.provider.MediaStore
 import android.view.SurfaceView
 import android.widget.Button
@@ -81,6 +83,8 @@ import com.griffith.androidproject3130999.ui.screens.CameraScreen
 import com.griffith.androidproject3130999.ui.screens.MapScreen
 import com.griffith.androidproject3130999.ui.screens.ProfileScreen
 import com.griffith.androidproject3130999.ui.theme.AndroidProject3130999Theme
+import java.io.File
+import java.io.FileOutputStream
 
 
 class MainActivity : ComponentActivity() {
@@ -97,7 +101,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-//Scaffold hosting header, bottom navigation bar, and active screen contentt
+//Scaffold hosting header, bottom navigation bar, and active screen content
 @Composable
 fun MainScaffold(){
 
@@ -115,50 +119,70 @@ fun MainScaffold(){
 
     }
 
-    // System Camera launcher
-    val takePictureLauncher = rememberLauncherForActivityResult(
-        contract= ActivityResultContracts.TakePicturePreview()
-    ) {bitmap ->
-        if ( bitmap != null){
-            val newSpot = CarSpot(
-                id="photo_${System.currentTimeMillis()}",
-                brand= "Lamborghini",
-                model = "Huracán EVO",
-                trim = "LP 640-4",
-                rarity = CarRarity.SUPERCAR,
-                location= "Grafton Street, Dublin",
-                timestamp ="Just now",
-                weatherDescription ="Light rain · 14°C",
-                spotterName =AppRepository.userProfile.name,
-                spotterInitials = "JO",
-                note = "Captured via device camera."
-            )
-
-            AppRepository.addNewSpot(newSpot)
-            AppRepository.navigateTo(Screen.ALBUM)
-
-
+    //function to save images from camera to file
+    fun saveBitmapToUri(context: Context, bitmap: Bitmap): String? {
+        return try {
+            val filesDir = context.getExternalFilesDir(Environment.DIRECTORY_PICTURES)
+            val imageFile = File(filesDir, "camera_spot_${System.currentTimeMillis()}.png")
+            val fos = FileOutputStream(imageFile)
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, fos)
+            fos.flush()
+            fos.close()
+            Uri.fromFile(imageFile).toString()
+        } catch (_: Exception) {
+            null
         }
+
     }
 
-    // Photo Gallery
+    // Photo Gallery Launcher
     val pickGalleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri ->
         if (uri != null){
             AppRepository.updatePickedGalleryUri(uri.toString())
             AppRepository.navigateTo(Screen.CAMERA)
+        }
+    }
+
+    // System Camera launcher
+    val takePictureLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicturePreview()
+    ) { bitmap ->
+        if (bitmap != null) {
+            val savedUriStr = saveBitmapToUri(context, bitmap)
+            val newSpot = CarSpot(
+                id = "photo_${System.currentTimeMillis()}",
+                brand = "Lamborghini",
+                model = "Huracán EVO",
+                trim = "LP 640-4",
+                rarity = CarRarity.SUPERCAR,
+                location = "Grafton Street, Dublin",
+                timestamp = "Just now",
+                weatherDescription = "${AppRepository.weather.condition} · ${AppRepository.weather.tempC}°C",
+                spotterName = AppRepository.userProfile.name,
+                spotterInitials = if (AppRepository.userProfile.name.length >= 2) AppRepository.userProfile.name.substring(0, 2).uppercase() else "AC",
+                note = "Captured via device camera.",
+                imageUri = savedUriStr
+
+            )
+
+            AppRepository.addNewSpot(newSpot, context = context)
+            AppRepository.navigateTo(Screen.ALBUM)
+        } else {
+            pickGalleryLauncher.launch("image/*")
 
         }
     }
 
-    // Profile Avatar Launcher
+    //Profile avatar launcher
     val pickProfileAvatarLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri ->
-        if (uri != null) {
+        if (uri != null){
             AppRepository.setProfileAvatar(uri.toString(), context = context)
         }
+
     }
 
     Scaffold( topBar = {HeaderBar() },
@@ -177,8 +201,19 @@ fun MainScaffold(){
                 Screen.ACTIVITY -> ActivityScreen()
                 Screen.MAP -> MapScreen()
                 Screen.CAMERA -> CameraScreen(
-                    onTriggerCameraIntent = { takePictureLauncher.launch(null) },
-                    onTriggerGalleryIntent = { pickGalleryLauncher.launch("image/*") }
+                    onTriggerCameraIntent = {
+                        try {
+                            takePictureLauncher.launch(null)
+                        } catch (_: Exception) {
+                            pickGalleryLauncher.launch("image/*")
+                        }
+                    },
+                    onTriggerGalleryIntent = {
+                        try {
+                            pickGalleryLauncher.launch("image/*")
+                        } catch (_: Exception) {
+                        }
+                    }
                 )
                 Screen.ALBUM -> AlbumScreen()
                 Screen.PROFILE -> ProfileScreen(

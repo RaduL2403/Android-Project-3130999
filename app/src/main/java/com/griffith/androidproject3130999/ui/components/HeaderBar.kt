@@ -2,22 +2,31 @@
 
 package com.griffith.androidproject3130999.ui.components
 
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -34,6 +43,7 @@ fun HeaderBar( modifier: Modifier = Modifier){
     Row( modifier = modifier
             .fillMaxWidth()
             .background(Color.White)
+            .statusBarsPadding()
             .padding(horizontal = 20.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically) {
@@ -79,19 +89,44 @@ fun HeaderBar( modifier: Modifier = Modifier){
             }
 
             // Profile avatar button
-            Box(modifier = Modifier
-                    .size(38.dp)
+            val context = LocalContext.current
+            val headerAvatarBitmap = remember(profile.avatarUri) {
+                if (isLoggedIn && !profile.avatarUri.isNullOrEmpty()) {
+                    try {
+                        val uri = Uri.parse(profile.avatarUri)
+                        val stream = context.contentResolver.openInputStream(uri)
+                        val bm = BitmapFactory.decodeStream(stream)
+                        stream?.close()
+                        bm?.asImageBitmap()
+
+                    } catch (_: Exception) { null }
+                } else null
+            }
+
+            Box(
+                modifier = Modifier.size(38.dp)
                     .clip(CircleShape)
                     .background(Color(0xFFE0E0E0))
                     .clickable { AppRepository.navigateTo(Screen.PROFILE) },
-                contentAlignment = Alignment.Center) {
+                contentAlignment = Alignment.Center
 
-                Text(
-                    text = if (isLoggedIn) "AC" else "?",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF424242)
-                )
+            ) {
+                if (headerAvatarBitmap != null){
+                    Image(
+                        bitmap = headerAvatarBitmap,
+                        contentDescription = "Profile Avatar",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+
+                    )
+                } else {
+                    Text(
+                        text = if (isLoggedIn) "AC" else "?",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF424242)
+                    )
+                }
             }
         }
 

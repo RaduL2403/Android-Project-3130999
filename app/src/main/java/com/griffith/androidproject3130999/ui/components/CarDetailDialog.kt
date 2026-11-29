@@ -202,7 +202,9 @@ fun CarDetailDialog(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Specifications Header Row
+                //Specifications header
+                val isLoggedIn = AppRepository.isLoggedIn
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -215,13 +217,24 @@ fun CarDetailDialog(
                         color = Color(0xFF64748B)
                     )
 
-                    Text(
-                        text = if (isEditing) "Done" else "✏️ Edit",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF00E676),
-                        modifier = Modifier.clickable { isEditing = !isEditing }
-                    )
+                    if(isLoggedIn) {
+                        Text(
+                            text = if (isEditing) "Done" else "✏️ Edit",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF00E676),
+                            modifier = Modifier.clickable {isEditing = !isEditing}
+
+                        )
+                    } else{
+                        Text(
+                            text = "🔒 Sign in to edit",
+                            fontSize = 11.sp,
+                            color = Color(0xFF64748B)
+
+                        )
+
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -367,7 +380,8 @@ fun CarDetailDialog(
                                 newEngine = engine,
                                 newBody = body,
                                 newHp = horsepower,
-                                newNote = note
+                                newNote = note,
+                                context = context
                             )
                             isEditing = false
 
@@ -375,13 +389,37 @@ fun CarDetailDialog(
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E676)),
                         shape = RoundedCornerShape(12.dp)
+
                     ) {
                         Text(
                             text = "Save Details",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF0F172A)
+
                         )
+                    }
+                }
+
+                if (isLoggedIn){
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = "🗑️ Delete Catch",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFFEF4444),
+                            modifier = Modifier
+                                .clickable {
+                                    AppRepository.deleteSpot(spot.id, context = context)
+                                    onDismiss() }
+                                .padding(vertical = 6.dp)
+
+                        )
+
                     }
                 }
 

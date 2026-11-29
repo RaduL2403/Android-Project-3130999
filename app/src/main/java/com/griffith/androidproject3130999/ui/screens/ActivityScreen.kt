@@ -336,7 +336,7 @@ fun ActivityScreen(modifier: Modifier = Modifier){
                     tasks.forEach{ task ->
                         TaskItemRow(
                             task = task,
-                            onToggle = { AppRepository.toggleTaskCompletion(task.id) }
+                            onToggle = { AppRepository.toggleTaskCompletion(task.id, context = context)}
                         )
                     }
                 }
@@ -454,7 +454,7 @@ private fun TaskItemRow(
     }
 }
 
-// Individual capture item row in Latest Captures list
+//Individual capture item row in Latest Captures list
 @Composable
 private fun CaptureRowItem(
     spot: CarSpot,

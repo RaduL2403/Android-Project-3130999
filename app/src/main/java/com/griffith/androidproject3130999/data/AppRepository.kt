@@ -2,9 +2,13 @@
 package com.griffith.androidproject3130999.data
 
 import android.content.Context
+import android.net.Uri
+import android.os.Environment
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.io.File
+import java.io.FileOutputStream
 
 // State manager for the app
 object AppRepository {
@@ -37,19 +41,19 @@ object AppRepository {
     var spotOfTheDay by mutableStateOf(SampleData.spotOfTheDay)
         private set
 
-    // Currently selected car spot for the detail popup
+    //Currently selected car spot for the detail popup
     var activeDetailSpot by mutableStateOf<CarSpot?>(null)
         private set
 
-    // Picked gallery image URI for AI Review Screen (not really AI yet)
+    //Picked gallery image URI for AI Review Screen
     var pickedGalleryUri by mutableStateOf<String?>(null)
         private set
 
-    // Selected car spot on the Map page
+    //Selected car spot on the Map page
     var selectedMapSpot by mutableStateOf<CarSpot?>(null)
         private set
 
-    // Light sensor reading (in Lux units)
+    //Light sensor reading (in Lux units)
     var currentLux by mutableStateOf(300f)
         private set
 
@@ -61,11 +65,32 @@ object AppRepository {
     var shakeCount by mutableStateOf(0)
         private set
 
-    //Shake notification banner
+    // Shake notification banner
     var shakeFeedbackMessage by mutableStateOf<String?>(null)
         private set
 
-    //Loading userr profile details from SharedPreferences
+    //Copies a temporary gallery URI into a permanent local app picture file
+    fun copyUriToLocalFile(context: Context, uriString: String?): String? {
+        if (uriString.isNullOrEmpty()) return null
+        if (uriString.startsWith("file://")) return uriString
+        return try {
+            val uri = Uri.parse(uriString)
+            val inputStream = context.contentResolver.openInputStream(uri) ?: return null
+            val filesDir = context.getExternalFilesDir(Environment.DIRECTORY_PICTURES)
+            val localFile = File(filesDir, "imported_${System.currentTimeMillis()}.png")
+            val outputStream = FileOutputStream(localFile)
+            inputStream.copyTo(outputStream)
+            inputStream.close()
+            outputStream.flush()
+            outputStream.close()
+            Uri.fromFile(localFile).toString()
+        } catch (_: Exception) {
+            uriString
+        }
+
+    }
+
+    //Loading user profile details, custom spots, spec overrides, and tasks from SharedPreferences
     fun loadPersistedData(context: Context){
         val prefs = context.getSharedPreferences("ExoticHuntPrefs", Context.MODE_PRIVATE)
         val savedName = prefs.getString("user_name", null)
@@ -74,23 +99,83 @@ object AppRepository {
         val savedCountry = prefs.getString("user_country", null)
         val savedCity = prefs.getString("user_city", null)
         val savedAvatar = prefs.getString("user_avatar", null)
+        val savedFavCar = prefs.getString("user_favorite_car", null)
 
-        if(savedName != null){
+        if (savedName != null || savedAvatar != null){
             userProfile = userProfile.copy(
-                name = savedName,
+                name = savedName ?: userProfile.name,
                 email = savedEmail ?: userProfile.email,
-                age = if (savedAge !=-1) savedAge else userProfile.age,
+                age = if (savedAge != -1) savedAge else userProfile.age,
                 country = savedCountry ?: userProfile.country,
                 city = savedCity ?: userProfile.city,
-                avatarUri = savedAvatar ?: userProfile.avatarUri
+                avatarUri = savedAvatar ?: userProfile.avatarUri,
+                favoriteCarSpotId = savedFavCar ?: userProfile.favoriteCarSpotId
 
             )
         }
 
+        //restore task completion progress
+        tasks = tasks.map { task ->
+            val isComp = prefs.getBoolean("task_comp_${task.id}", task.isCompleted)
+            task.copy(isCompleted = isComp)
+
+        }
+
+        // Restore custom added car spots
+        val savedSpotsCount = prefs.getInt("custom_spots_count", 0)
+        val restoredSpots = mutableListOf<CarSpot>()
+        for (i in 0 until savedSpotsCount) {
+            val id = prefs.getString("spot_${i}_id", null) ?: continue
+            val brand = prefs.getString("spot_${i}_brand", "Custom") ?: "Custom"
+            val model = prefs.getString("spot_${i}_model", "Vehicle") ?: "Vehicle"
+            val rarityName = prefs.getString("spot_${i}_rarity", "EXOTIC") ?: "EXOTIC"
+            val location = prefs.getString("spot_${i}_location", "Dublin, Ireland") ?: "Dublin, Ireland"
+            val timestamp = prefs.getString("spot_${i}_time", "Just now") ?: "Just now"
+            val weatherDesc = prefs.getString("spot_${i}_weather", "Clear · 18°C") ?: "Clear · 18°C"
+            val imageUriStr = prefs.getString("spot_${i}_uri", null)
+            val engine = prefs.getString("spot_${i}_engine", "V8") ?: "V8"
+            val body = prefs.getString("spot_${i}_body", "Coupe") ?: "Coupe"
+            val hp = prefs.getString("spot_${i}_hp", "600 HP") ?: "600 HP"
+            val note = prefs.getString("spot_${i}_note", "Saved in personal Dublin collection.") ?: "Saved in personal Dublin collection."
+
+            val rarityEnum = try { CarRarity.valueOf(rarityName) } catch (_: Exception) { CarRarity.EXOTIC }
+
+            restoredSpots.add(
+                CarSpot(
+                    id = id,
+                    brand = brand,
+                    model = model,
+                    trim = "Performance",
+                    rarity = rarityEnum,
+                    location = location,
+                    timestamp = timestamp,
+                    weatherDescription = weatherDesc,
+                    spotterName = userProfile.name,
+                    spotterInitials = if (userProfile.name.length >= 2) userProfile.name.substring(0, 2).uppercase() else "AC",
+                    note = note,
+                    engineType = engine,
+                    bodyType = body,
+                    horsepower = hp,
+                    imageUri = imageUriStr
+
+                )
+            )
+        }
+
+        // Apply spec overrides for default spots
+        val baseSpots = SampleData.latestCaptures.map { spot ->
+            val engine = prefs.getString("spec_${spot.id}_engine", spot.engineType) ?: spot.engineType
+            val body = prefs.getString("spec_${spot.id}_body", spot.bodyType) ?: spot.bodyType
+            val hp = prefs.getString("spec_${spot.id}_hp", spot.horsepower) ?: spot.horsepower
+            val note = prefs.getString("spec_${spot.id}_note", spot.note) ?: spot.note
+            spot.copy(engineType = engine, bodyType = body, horsepower = hp, note = note)
+        }
+
+        spots = restoredSpots + baseSpots
     }
 
-    // Persist user profile details to SharedPreferences
-    private fun persistUserProfile(context: Context) {
+    // user profile details to SharedPreferences
+    fun persistUserProfile(context: Context) {
         val prefs = context.getSharedPreferences("ExoticHuntPrefs", Context.MODE_PRIVATE)
         prefs.edit()
             .putString("user_name", userProfile.name)
@@ -99,50 +184,94 @@ object AppRepository {
             .putString("user_country", userProfile.country)
             .putString("user_city", userProfile.city)
             .putString("user_avatar", userProfile.avatarUri)
+            .putString("user_favorite_car", userProfile.favoriteCarSpotId)
             .apply()
+
     }
 
-    //Updating light sensor value and weather status
+    // daily task completion state
+    private fun persistTaskState(context: Context) {
+        val prefs = context.getSharedPreferences("ExoticHuntPrefs", Context.MODE_PRIVATE)
+        val editor = prefs.edit()
+        tasks.forEach { task ->
+            editor.putBoolean("task_comp_${task.id}", task.isCompleted)
+        }
+        editor.apply()
+
+    }
+
+    // custom added car spots and spec updates
+    fun persistSpots(context: Context) {
+        val prefs = context.getSharedPreferences("ExoticHuntPrefs", Context.MODE_PRIVATE)
+        val customSpots = spots.filter { !it.id.startsWith("porsche_") && !it.id.startsWith("lambo_") && !it.id.startsWith("mclaren_") && !it.id.startsWith("ferrari_") && !it.id.startsWith("bmw_") }
+        val editor = prefs.edit()
+        editor.putInt("custom_spots_count", customSpots.size)
+        customSpots.forEachIndexed { i, spot ->
+            editor.putString("spot_${i}_id", spot.id)
+            editor.putString("spot_${i}_brand", spot.brand)
+            editor.putString("spot_${i}_model", spot.model)
+            editor.putString("spot_${i}_rarity", spot.rarity.name)
+            editor.putString("spot_${i}_location", spot.location)
+            editor.putString("spot_${i}_time", spot.timestamp)
+            editor.putString("spot_${i}_weather", spot.weatherDescription)
+            editor.putString("spot_${i}_uri", spot.imageUri)
+            editor.putString("spot_${i}_engine", spot.engineType)
+            editor.putString("spot_${i}_body", spot.bodyType)
+            editor.putString("spot_${i}_hp", spot.horsepower)
+            editor.putString("spot_${i}_note", spot.note)
+        }
+
+        // spec edits for default spots
+        spots.filter { it.id.startsWith("porsche_") || it.id.startsWith("lambo_") || it.id.startsWith("mclaren_") || it.id.startsWith("ferrari_") || it.id.startsWith("bmw_") }.forEach { spot ->
+            editor.putString("spec_${spot.id}_engine", spot.engineType)
+            editor.putString("spec_${spot.id}_body", spot.bodyType)
+            editor.putString("spec_${spot.id}_hp", spot.horsepower)
+            editor.putString("spec_${spot.id}_note", spot.note)
+        }
+
+        editor.apply()
+    }
+
+    // Updating light sensor value and weather status
     fun updateLightSensor(lux: Float) {
         currentLux = lux
-        if (lux < 40f){
+        if (lux < 40f) {
             weather = weather.copy(
                 condition = "Night Spotting",
                 description = "Low-light hunting conditions"
             )
-
         } else {
             weather = weather.copy(
                 condition = "Light rain",
                 description = "Great spotting weather"
             )
         }
-
     }
 
-    //Updating temperature sensor reading
+    // Updating temperature sensor reading
     fun updateTemperatureSensor(tempC: Float) {
         weather = weather.copy(tempC = tempC.toInt())
     }
 
-    // Shake event (refreshes Spot of the Day and creates more weather-based tasks )
-    fun onPhoneShakeDetected(){
+    // Shake event (refreshes Spot of the Day)
+    fun onPhoneShakeDetected() {
         shakeCount++
 
-        if (spots.isNotEmpty()) {
-            val randomSpot = spots.filter {it.id != spotOfTheDay.id }.randomOrNull() ?: spots.random()
+        if(spots.isNotEmpty()) {
+            val randomSpot = spots.filter { it.id != spotOfTheDay.id }.randomOrNull() ?: spots.random()
             spotOfTheDay = randomSpot
             shakeFeedbackMessage = "👋 Shake Motion Detected! Refreshed Spot of the Day & Daily Tasks"
+
         }
 
-        //task generation based on weather and more car brands
-        tasks = if (isNightMode) {
+        //Tasks generation based on weather and more car brands
+        tasks = if (isNightMode){
             listOf(
                 DailyTask("task_1", "McLaren 720S", "Capture headlamp glow in light Dublin rain", false, "McLaren"),
                 DailyTask("task_2", "Aston Martin DBS", "Find a supercar reflected on a wet street", false, "Aston Martin"),
                 DailyTask("task_3", "Audi RS6", "Spot wet street reflections near Docklands", false, "Audi")
             )
-        } else{
+        } else {
             listOf(
                 DailyTask("task_1", "Bugatti Chiron", "Capture a hypercar under clear Dublin sky", false, "Bugatti"),
                 DailyTask("task_2", "Lexus LFA", "Spot V10 engine sound reflection near Grafton St", false, "Lexus"),
@@ -150,27 +279,25 @@ object AppRepository {
             )
 
         }
-
-
     }
 
-    //Dismiss shake notification banner
+    // Dismiss shake notification banner
     fun dismissShakeFeedback() {
         shakeFeedbackMessage = null
     }
 
-    //Select a car spot on the Map screen
+    // Select a car spot on the Map screen
     fun selectMapSpot(spot: CarSpot?) {
         selectedMapSpot = spot
     }
 
-    //gallery uri for AI review
-    fun updatePickedGalleryUri(uri: String?){
+    // Gallery URI for AI review
+    fun updatePickedGalleryUri(uri: String?) {
         pickedGalleryUri = uri
     }
 
-    //Toggle authentication state
-    fun toggleAuth(){
+    //toggle authentication state
+    fun toggleAuth() {
         isLoggedIn = !isLoggedIn
     }
 
@@ -184,13 +311,25 @@ object AppRepository {
         activeDetailSpot = spot
     }
 
-    //Close the active car detail popup
-    fun closeSpotDetail(){
+    // Close the active car detail popup
+    fun closeSpotDetail() {
         activeDetailSpot = null
     }
 
+    // Delete a car spot from the collection
+    fun deleteSpot(spotId: String, context: Context? = null) {
+        spots = spots.filter { it.id != spotId }
+        if (activeDetailSpot?.id == spotId) {
+            activeDetailSpot = null
+        }
+        if (selectedMapSpot?.id == spotId) {
+            selectedMapSpot = null
+        }
+        context?.let { persistSpots(it) }
+    }
+
     // Toggle completion status of a daily task
-    fun toggleTaskCompletion(taskId: String) {
+    fun toggleTaskCompletion(taskId: String, context: Context? = null) {
         if (!isLoggedIn) return
         tasks = tasks.map { task ->
             if (task.id == taskId) {
@@ -199,20 +338,21 @@ object AppRepository {
                 task
             }
         }
+        context?.let { persistTaskState(it) }
     }
 
-    //Update user profile information
-    fun updateUserProfile(updated: UserProfile, context: Context? = null){
+    // Update user profile information
+    fun updateUserProfile(updated: UserProfile, context: Context? = null) {
         if (!isLoggedIn) return
 
         userProfile = updated
         context?.let { persistUserProfile(it) }
     }
 
-    //Update technical specs for a car spot
-    fun updateSpotDetails(spotId: String, newEngine: String, newBody: String, newHp: String, newNote: String) {
+    // Update technical specs for a car spot
+    fun updateSpotDetails(spotId: String, newEngine: String, newBody: String, newHp: String, newNote: String, context: Context? = null) {
         spots = spots.map { spot ->
-            if(spot.id == spotId) {
+            if (spot.id == spotId) {
                 spot.copy(
                     engineType = newEngine,
                     bodyType = newBody,
@@ -238,25 +378,47 @@ object AppRepository {
             horsepower = newHp,
             note = newNote
         )
+
+        context?.let { persistSpots(it) }
     }
 
     // Add a new captured car spot
-    fun addNewSpot(spot: CarSpot) {
+    fun addNewSpot(spot: CarSpot, context: Context? = null) {
         if (!isLoggedIn) return
 
-        spots = listOf(spot) + spots
+        val permanentUri = if (context != null && !spot.imageUri.isNullOrEmpty()) {
+            copyUriToLocalFile(context, spot.imageUri) ?: spot.imageUri
+        } else {
+            spot.imageUri
+        }
+
+        val updatedSpot = spot.copy(imageUri = permanentUri)
+
+        spots = listOf(updatedSpot) + spots
         userProfile = userProfile.copy(
             streakCount = userProfile.streakCount + 1,
             totalSpots = userProfile.totalSpots + 1
         )
+
+        context?.let{
+            persistSpots(it)
+            persistUserProfile(it)
+
+        }
     }
 
     // Update profile avatar image
     fun setProfileAvatar(uri: String, context: Context? = null) {
         if (!isLoggedIn) return
 
-        userProfile = userProfile.copy(avatarUri = uri)
-        context?.let { persistUserProfile(it)}
+        val permanentUri = if (context != null) {
+            copyUriToLocalFile(context, uri) ?: uri
+        } else {
+            uri
+        }
+
+        userProfile = userProfile.copy(avatarUri = permanentUri)
+        context?.let { persistUserProfile(it) }
+
     }
 }
-

@@ -562,10 +562,15 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                                         fontSize = 13.sp
                                     )
                                 },
-                                onClick = {
+                                onClick ={
                                     selectedFavName = "${carSpot.brand} ${carSpot.model}"
-                                    AppRepository.updateUserProfile(profile.copy(favoriteCarSpotId = carSpot.id))
+                                    AppRepository.updateUserProfile(
+                                        profile.copy(favoriteCarSpotId = carSpot.id),
+                                        context = context
+
+                                    )
                                     isFavDropdownExpanded = false
+
                                 }
                             )
                         }

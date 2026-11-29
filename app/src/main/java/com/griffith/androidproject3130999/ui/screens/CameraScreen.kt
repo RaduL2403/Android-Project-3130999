@@ -158,7 +158,7 @@ fun CameraScreen(onTriggerCameraIntent: () -> Unit, onTriggerGalleryIntent: () -
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // System Camera Launcher button (button that will launch the phone camera instead of the app one )
+                    // System Camera Launcher button
                     Box(
                         modifier = Modifier.size(44.dp)
                             .clip(CircleShape)
@@ -291,6 +291,7 @@ fun CameraScreen(onTriggerCameraIntent: () -> Unit, onTriggerGalleryIntent: () -
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF00E676)
+
                         )
 
 
@@ -300,18 +301,62 @@ fun CameraScreen(onTriggerCameraIntent: () -> Unit, onTriggerGalleryIntent: () -
                         expanded = isBrandDropdownExpanded,
                         onDismissRequest = { isBrandDropdownExpanded = false },
                         modifier = Modifier.background(Color(0xFF1E293B))
+
                     ) {
                         brandOptions.forEach { brandName ->
                             DropdownMenuItem(
                                 text = { Text(brandName,color = Color.White, fontSize = 13.sp) },
-                                onClick ={
+                                onClick = {
                                     brandInput = brandName
-                                    if (brandName == "Aston Martin") modelInput = "DBS Superleggera"
-                                    if (brandName == "Lexus") modelInput = "LFA"
-                                    if (brandName == "Bugatti") modelInput = "Chiron"
-                                    if (brandName == "Audi") modelInput = "RS6 Avant"
-                                    if (brandName == "Mercedes-AMG") modelInput = "GT Black Series"
+                                    when (brandName){
+                                        "Aston Martin" -> {
+                                            modelInput = "DBS Superleggera"
+                                            selectedRarity = CarRarity.EXOTIC
+                                        }
+                                        "Bugatti" -> {
+                                            modelInput = "Chiron"
+                                            selectedRarity = CarRarity.HYPERCAR
+                                        }
+
+                                        "Lexus" -> {
+                                            modelInput = "LFA"
+                                            selectedRarity = CarRarity.EXOTIC
+                                        }
+                                        "Audi" -> {
+                                            modelInput = "RS6 Avant"
+                                            selectedRarity = CarRarity.TRACK_EDITION
+                                        }
+                                        "Mercedes-AMG" -> {
+                                            modelInput = "GT Black Series"
+                                            selectedRarity = CarRarity.TRACK_EDITION
+                                        }
+                                        "Porsche" -> {
+                                            modelInput = "911 GT3"
+                                            selectedRarity = CarRarity.TRACK_EDITION
+                                        }
+                                        "Lamborghini" -> {
+                                            modelInput = "Huracán EVO"
+                                            selectedRarity = CarRarity.SUPERCAR
+                                        }
+                                        "Ferrari" ->{
+                                            modelInput = "F8 Tributo"
+                                            selectedRarity = CarRarity.EXOTIC
+
+                                        }
+                                        "McLaren" -> {
+                                            modelInput = "720S Spider"
+                                            selectedRarity = CarRarity.HYPERCAR
+
+                                        }
+                                        "BMW" ->{
+                                            modelInput = "M3 Competition"
+                                            selectedRarity = CarRarity.COMMON
+
+                                        }
+
+                                    }
                                     isBrandDropdownExpanded = false
+
                                 }
 
                             )
@@ -386,6 +431,61 @@ fun CameraScreen(onTriggerCameraIntent: () -> Unit, onTriggerGalleryIntent: () -
                     // Save details button
                     Button(
                         onClick = {
+                            val engine = when (brandInput) {
+                                "Aston Martin" -> "5.2L Twin-Turbo V12"
+                                "Bugatti" -> "8.0L Quad-Turbo W16"
+                                "Lexus" -> "4.8L Naturally Aspirated V10"
+                                "Audi" -> "4.0L Twin-Turbo V8"
+                                "Mercedes-AMG" -> "4.0L Flat-Plane V8"
+                                "Ferrari" -> "3.9L Twin-Turbo V8"
+                                "McLaren" -> "4.0L Twin-Turbo V8"
+                                "Porsche" -> "4.0L Flat-6"
+                                "BMW" -> "3.0L Twin-Turbo Inline-6"
+                                else -> "5.2L V10"
+                            }
+
+                            val body = when (brandInput) {
+                                "Audi" -> "Estate / Wagon"
+                                "McLaren" -> "Convertible"
+                                "BMW" -> "Sedan"
+                                else -> "Coupe"
+                            }
+
+                            val hp = when (brandInput) {
+                                "Aston Martin" -> "715 HP"
+                                "Bugatti" -> "1500 HP"
+                                "Lexus" -> "553 HP"
+                                "Audi" -> "591 HP"
+                                "Mercedes-AMG" -> "720 HP"
+                                "Ferrari" -> "710 HP"
+                                "McLaren" -> "710 HP"
+                                "Porsche" -> "502 HP"
+                                "BMW" -> "503 HP"
+                                else -> "640 HP"
+                            }
+
+                            val speed = when (brandInput) {
+                                "Aston Martin" -> "340 km/h"
+                                "Bugatti" -> "420 km/h"
+                                "Lexus" -> "325 km/h"
+                                "Audi" -> "305 km/h"
+                                "Mercedes-AMG" -> "325 km/h"
+                                "Ferrari" -> "340 km/h"
+                                "McLaren" -> "341 km/h"
+                                "Porsche" -> "318 km/h"
+                                "BMW" -> "290 km/h"
+                                else -> "325 km/h"
+                            }
+
+                            val noteText = when (brandInput) {
+                                "Aston Martin" -> "Carbon black Aston Martin DBS Superleggera spotted in Dublin."
+                                "Bugatti" -> "French blue Bugatti Chiron hypercar parked near Docklands."
+                                "Lexus" -> "Whitest White Lexus LFA with high-revving V10 engine sound."
+                                "Audi" -> "Nardo Grey Audi RS6 Avant super-wagon."
+                                "Mercedes-AMG" -> "Solarbeam Yellow AMG GT Black Series with carbon aero wing."
+                                else -> "Captured live on Grafton Street, Dublin."
+                            }
+
                             val newSpot = CarSpot(
                                 id = "capture_${System.currentTimeMillis()}",
                                 brand = brandInput,
@@ -396,12 +496,17 @@ fun CameraScreen(onTriggerCameraIntent: () -> Unit, onTriggerGalleryIntent: () -
                                 timestamp = "Just now",
                                 weatherDescription = "${AppRepository.weather.condition} · ${AppRepository.weather.tempC}°C",
                                 spotterName = AppRepository.userProfile.name,
-                                spotterInitials = "JO",
-                                note = "Captured live on Grafton Street, Dublin.",
+                                spotterInitials = if (AppRepository.userProfile.name.length >= 2) AppRepository.userProfile.name.substring(0, 2).uppercase() else "AC",
+                                note = noteText,
+                                engineType = engine,
+                                bodyType = body,
+                                horsepower = hp,
+                                topSpeed = speed,
                                 imageUri = pickedUri
+
                             )
 
-                            AppRepository.addNewSpot(newSpot)
+                            AppRepository.addNewSpot(newSpot, context = context)
                             AppRepository.updatePickedGalleryUri(null)
                             isReviewingCapture = false
                             AppRepository.navigateTo(Screen.ALBUM)
@@ -410,12 +515,14 @@ fun CameraScreen(onTriggerCameraIntent: () -> Unit, onTriggerGalleryIntent: () -
                         modifier = Modifier.weight(1f).height(48.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2962FF)),
                         shape = RoundedCornerShape(12.dp)
+
                     ) {
                         Text(
                             text = "Save with details",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
+
                         )
 
                     }

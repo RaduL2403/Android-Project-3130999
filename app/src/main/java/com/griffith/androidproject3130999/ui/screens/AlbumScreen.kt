@@ -466,6 +466,7 @@ private fun AlbumGridCard(
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White
+
         )
 
         Spacer(modifier = Modifier.height(6.dp))

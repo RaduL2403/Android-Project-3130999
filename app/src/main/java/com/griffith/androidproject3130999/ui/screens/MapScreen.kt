@@ -3,9 +3,16 @@
 
 package com.griffith.androidproject3130999.ui.screens
 
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.runtime.Composable
 import androidx.compose.foundation.border
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,6 +47,7 @@ import com.griffith.androidproject3130999.data.AppRepository
 import com.griffith.androidproject3130999.data.CarSpot
 import com.griffith.androidproject3130999.sensors.LocationHelper
 
+
 //interactive Map Screen
 @Composable
 fun MapScreen( modifier: Modifier = Modifier) {
@@ -68,15 +76,16 @@ fun MapScreen( modifier: Modifier = Modifier) {
         "Track Edition" to spots.count { it.rarity.label.contains("TRACK", ignoreCase = true) },
         "Exotic" to spots.count { it.rarity.label.contains("EXOTIC", ignoreCase = true) },
         "Common" to spots.count { it.rarity.label.contains("COMMON", ignoreCase = true) }
+
     )
     val radiusOptions = listOf("Within 1 km", "Within 2 km", "Within 5 km", "All distances")
 
     val categoryFiltered = if (selectedCategoryFilter == "All categories") {
         spots
-    } else {
+    } else{
         spots.filter { spot ->
-            spot.rarity.label.contains(selectedCategoryFilter, ignoreCase = true) ||
-            spot.rarity.name.contains(selectedCategoryFilter, ignoreCase = true)
+            spot.rarity.label.contains(selectedCategoryFilter, ignoreCase = true) || spot.rarity.name.contains(selectedCategoryFilter, ignoreCase = true)
+
         }
     }
 
@@ -371,13 +380,49 @@ fun MapScreen( modifier: Modifier = Modifier) {
 
                 Spacer(modifier = Modifier.height( 10.dp ))
 
+                val context = LocalContext.current
+                val cardBitmap = remember(spot.imageUri){
+                    if(!spot.imageUri.isNullOrEmpty() ){
+                        try{
+                            val uri = Uri.parse(spot.imageUri)
+                            val stream = context.contentResolver.openInputStream(uri)
+                            val bm = BitmapFactory.decodeStream(stream)
+                            stream?.close()
+                            bm?.asImageBitmap()
+
+                        } catch (_: Exception) {
+                            null
+                        }
+
+                    } else null
+
+                }
+
                 Box( modifier = Modifier.fillMaxWidth()
                         .height(160.dp)
                         .clip(RoundedCornerShape(16.dp))
                         .background(Color(0xFF1E293B)),
                     contentAlignment = Alignment.Center){
 
-                    Text(text ="🏎️", fontSize= 56.sp)
+                    if(cardBitmap != null) {
+                        Image(
+                            bitmap = cardBitmap,
+                            contentDescription = spot.model,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else if(spot.imageResId != null){
+                        Image(
+                            painter = painterResource(id = spot.imageResId),
+                            contentDescription = spot.model,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+
+                        )
+                    } else{
+                        Text(text ="🏎️", fontSize= 56.sp)
+
+                    }
 
                 }
 
@@ -445,7 +490,20 @@ private fun MapControlButton(symbol: String, onClick: () -> Unit = {}) {
 
 // component for drop shape car pin on map
 @Composable
-private fun MapWaterDropPin(spot: CarSpot, isSelected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier){
+private fun MapWaterDropPin( spot: CarSpot, isSelected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier){
+    val context = LocalContext.current
+    val pinBitmap = remember(spot.imageUri) {
+        if(!spot.imageUri.isNullOrEmpty()){
+            try {
+                val uri = Uri.parse(spot.imageUri)
+                val stream = context.contentResolver.openInputStream(uri)
+                val bm = BitmapFactory.decodeStream(stream)
+                stream?.close()
+                bm?.asImageBitmap()
+            } catch (_: Exception) { null}
+        } else null
+
+    }
 
     Box( modifier = modifier.size(52.dp)
             .clip(CircleShape)
@@ -454,7 +512,26 @@ private fun MapWaterDropPin(spot: CarSpot, isSelected: Boolean, onClick: () -> U
             .clickable { onClick() },
         contentAlignment = Alignment.Center){
 
-        Text(text = "🏎️", fontSize = 24.sp)
+        if (pinBitmap != null){
+            Image(
+                bitmap = pinBitmap,
+                contentDescription = spot.model,
+                modifier = Modifier.fillMaxSize().clip(CircleShape),
+                contentScale = ContentScale.Crop
+
+            )
+        } else if(spot.imageResId != null){
+            Image(
+                painter = painterResource(id = spot.imageResId),
+                contentDescription = spot.model,
+                modifier = Modifier.fillMaxSize().clip(CircleShape),
+                contentScale = ContentScale.Crop
+
+            )
+        } else{
+            Text(text = "🏎️", fontSize = 24.sp)
+
+        }
 
     }
 
