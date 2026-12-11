@@ -3,6 +3,7 @@
 
 package com.griffith.androidproject3130999
 
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -146,33 +147,37 @@ fun MainScaffold(){
     }
 
     // System Camera launcher
-    val takePictureLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.TakePicturePreview()
-    ) { bitmap ->
-        if (bitmap != null) {
-            val savedUriStr = saveBitmapToUri(context, bitmap)
-            val newSpot = CarSpot(
-                id = "photo_${System.currentTimeMillis()}",
-                brand = "Lamborghini",
-                model = "Huracán EVO",
-                trim = "LP 640-4",
-                rarity = CarRarity.SUPERCAR,
-                location = "Grafton Street, Dublin",
-                timestamp = "Just now",
-                weatherDescription = "${AppRepository.weather.condition} · ${AppRepository.weather.tempC}°C",
-                spotterName = AppRepository.userProfile.name,
-                spotterInitials = if (AppRepository.userProfile.name.length >= 2) AppRepository.userProfile.name.substring(0, 2).uppercase() else "AC",
-                note = "Captured via device camera.",
-                imageUri = savedUriStr
+    val takePictureLauncher = rememberLauncherForActivityResult(contract = ActivityResultContracts.StartActivityForResult()) {
+        result ->
+        if (result.resultCode == Activity.RESULT_OK){
 
-            )
+            val bitmap = result.data?.extras?.get("data") as? Bitmap
+            if (bitmap != null){
 
-            AppRepository.addNewSpot(newSpot, context = context)
-            AppRepository.navigateTo(Screen.ALBUM)
-        } else {
-            pickGalleryLauncher.launch("image/*")
+                val savedUriStr = saveBitmapToUri(context, bitmap)
+                val newSpot = CarSpot(
+                    id = "photo_${System.currentTimeMillis()}",
+                    brand = "Lamborghini",
+                    model = "Huracán EVO",
+                    trim = "LP 640-4",
+                    rarity = CarRarity.SUPERCAR,
+                    location = "Grafton Street, Dublin",
+                    timestamp = "Just now",
+                    weatherDescription = "${AppRepository.weather.condition} · ${AppRepository.weather.tempC}°C",
+                    spotterName = AppRepository.userProfile.name,
+                    spotterInitials = if (AppRepository.userProfile.name.length >= 2) AppRepository.userProfile.name.substring(0,2).uppercase() else "AC",
+                    note = "Captured via device camera.",
+                    imageUri = savedUriStr
 
+                )
+
+                AppRepository.addNewSpot(newSpot, context = context)
+                AppRepository.navigateTo(Screen.ALBUM)
+
+
+            }
         }
+
     }
 
     //Profile avatar launcher
@@ -203,9 +208,19 @@ fun MainScaffold(){
                 Screen.CAMERA -> CameraScreen(
                     onTriggerCameraIntent = {
                         try {
-                            takePictureLauncher.launch(null)
-                        } catch (_: Exception) {
-                            pickGalleryLauncher.launch("image/*")
+                            val cameraIntent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
+                            takePictureLauncher.launch(cameraIntent)
+
+                        } catch (_: Exception){
+                            try {
+                                val cameraIntent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
+                                context.startActivity(cameraIntent)
+
+                            } catch (_: Exception) {
+
+                            }
+
+
                         }
                     },
                     onTriggerGalleryIntent = {
@@ -226,7 +241,8 @@ fun MainScaffold(){
             AppRepository.activeDetailSpot?.let { activeSpot ->
                 CarDetailDialog(
                     spot = activeSpot,
-                    onDismiss = { AppRepository.closeSpotDetail() }
+                    onDismiss = { AppRepository.closeSpotDetail()}
+
                 )
             }
         }
