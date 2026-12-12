@@ -1,4 +1,4 @@
-// Radu Lupu 3130999
+//Radu Lupu 3130999
 package com.griffith.androidproject3130999.data
 
 import android.content.Context
@@ -10,18 +10,18 @@ import androidx.compose.runtime.setValue
 import java.io.File
 import java.io.FileOutputStream
 
-// State manager for the app
+//State manager for the app
 object AppRepository {
 
-    // Check if user is logged in
-    var isLoggedIn by mutableStateOf(true)
+    //Check if user is logged in ( default false on new device until signed in)
+    var isLoggedIn by mutableStateOf(false)
         private set
 
-    // Current User Profile
+    //Current User Profile
     var userProfile by mutableStateOf(SampleData.defaultProfile)
         private set
 
-    // Active Navigation Screen
+    //Active Navigation Screen
     var currentScreen by mutableStateOf(Screen.ACTIVITY)
         private set
 
@@ -69,7 +69,10 @@ object AppRepository {
     var shakeFeedbackMessage by mutableStateOf<String?>(null)
         private set
 
-    //Copies a temporary gallery URI into a permanent local app picture file
+    //14 days in milliseconds (14 days * 24h * 60m * 60s * 1000ms)
+    private const val FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000L
+
+    // Copies a temporary gallery URI into a permanent local app picture file
     fun copyUriToLocalFile(context: Context, uriString: String?): String? {
         if (uriString.isNullOrEmpty()) return null
         if (uriString.startsWith("file://")) return uriString
@@ -90,9 +93,30 @@ object AppRepository {
 
     }
 
-    //Loading user profile details, custom spots, spec overrides, and tasks from SharedPreferences
+    //Loading user profile details, custom spots, tasks, and 14-day inactivity session timeout
     fun loadPersistedData(context: Context){
         val prefs = context.getSharedPreferences("ExoticHuntPrefs", Context.MODE_PRIVATE)
+
+        // 14-Day Inactivity Session Expiration Check
+        val lastActiveTime = prefs.getLong("last_active_time", -1L)
+        val currentTime = System.currentTimeMillis()
+
+        if (lastActiveTime == -1L){
+            // First time running the app, the user starts disconnected
+            isLoggedIn = false
+
+        } else if(currentTime-lastActiveTime > FOURTEEN_DAYS_MS){
+            //Inactive for more than 14 days will disconnect the user from their account
+            isLoggedIn = false
+            shakeFeedbackMessage = "🔒 Session expired due to 14 days of inactivity. Please sign in again."
+
+        } else{
+            //If the user connects to an account it will stay logged in
+            isLoggedIn = prefs.getBoolean("is_logged_in", true)
+            prefs.edit().putLong("last_active_time", currentTime).apply()
+
+        }
+
         val savedName = prefs.getString("user_name", null)
         val savedEmail = prefs.getString("user_email", null)
         val savedAge = prefs.getInt("user_age", -1)
@@ -101,7 +125,7 @@ object AppRepository {
         val savedAvatar = prefs.getString("user_avatar", null)
         val savedFavCar = prefs.getString("user_favorite_car", null)
 
-        if (savedName != null || savedAvatar != null){
+        if(savedName != null || savedAvatar != null){
             userProfile = userProfile.copy(
                 name = savedName ?: userProfile.name,
                 email = savedEmail ?: userProfile.email,
@@ -178,6 +202,8 @@ object AppRepository {
     fun persistUserProfile(context: Context) {
         val prefs = context.getSharedPreferences("ExoticHuntPrefs", Context.MODE_PRIVATE)
         prefs.edit()
+            .putBoolean("is_logged_in", isLoggedIn)
+            .putLong("last_active_time", System.currentTimeMillis())
             .putString("user_name", userProfile.name)
             .putString("user_email", userProfile.email)
             .putInt("user_age", userProfile.age)
@@ -230,6 +256,54 @@ object AppRepository {
         }
 
         editor.apply()
+    }
+
+    //This will simulate a 14 day inactivity timeout for testing
+    fun simulateInactivityTimeout(context: Context){
+
+        val prefs = context.getSharedPreferences("ExoticHuntPrefs", Context.MODE_PRIVATE)
+        val fifteenDaysAgo = System.currentTimeMillis() - (15*24*60*60 * 1000L)
+        prefs.edit().putLong("last_active_time", fifteenDaysAgo).putBoolean("is_logged_in", false).apply()
+
+        isLoggedIn = false
+        shakeFeedbackMessage = "🔒 Simulated 14 day inactivity timeout. Session expired!"
+
+    }
+
+    // Sign in existing user account
+    fun loginUser(email: String, name: String = "Hunter", context: Context? = null){
+        isLoggedIn = true
+        userProfile = userProfile.copy(name = name, email = email)
+
+        context?.let { persistUserProfile(it) }
+
+    }
+
+    //Register a new user account
+    fun registerUser(name: String, email: String, age: Int, country: String, city: String, context: Context? = null) {
+        isLoggedIn = true
+        userProfile = UserProfile(
+            name = name,
+            email = email,
+            age = age,
+            country = country,
+            city = city
+
+        )
+
+        context?.let { persistUserProfile(it) }
+
+    }
+
+    //Sign out user account
+    fun logoutUser(context: Context? = null){
+        isLoggedIn = false
+        context?.let{
+            val prefs = it.getSharedPreferences("ExoticHuntPrefs", Context.MODE_PRIVATE)
+            prefs.edit().putBoolean("is_logged_in", false).apply()
+
+        }
+
     }
 
     // Updating light sensor value and weather status

@@ -46,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.griffith.androidproject3130999.data.AppRepository
 
 
@@ -130,8 +131,10 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
 
                 Spacer(modifier = Modifier.height(28.dp))
 
+                var showAuthDialog by remember { mutableStateOf(false) }
+
                 Button(
-                    onClick = { AppRepository.toggleAuth() },
+                    onClick = { showAuthDialog = true },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E676)),
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.height(48.dp)
@@ -141,8 +144,68 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF0F172A)
-
                     )
+                }
+
+                if (showAuthDialog) {
+                    Dialog(onDismissRequest = { showAuthDialog = false }) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(0.92f)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(Color(0xFF161F30))
+                                .border(1.dp, Color(0xFF334155), RoundedCornerShape(20.dp))
+                                .padding(20.dp)
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text("HUNTER AUTHENTICATION", fontSize = 11.sp, fontWeight = FontWeight.Black, color = Color(0xFF00E676))
+                                Text("Sign In or Register", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
+
+                                OutlinedTextField(
+                                    value = name,
+                                    onValueChange = { name = it },
+                                    label = { Text("Name", color = Color(0xFF94A3B8)) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                                )
+
+                                OutlinedTextField(
+                                    value = email,
+                                    onValueChange = { email = it },
+                                    label = { Text("Email", color = Color(0xFF94A3B8)) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                                )
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Button(
+                                        onClick = {
+                                            AppRepository.loginUser(email, name, context = context)
+                                            showAuthDialog = false
+                                        },
+                                        modifier = Modifier.weight(1f),
+                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2962FF))
+                                    ) {
+                                        Text("Sign In", fontSize = 12.sp, color = Color.White)
+                                    }
+
+                                    Button(
+                                        onClick = {
+                                            AppRepository.registerUser(name, email, age, country, city, context = context)
+                                            showAuthDialog = false
+                                        },
+                                        modifier = Modifier.weight(1f),
+                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E676))
+                                    ) {
+                                        Text("Register", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         } else{
@@ -586,6 +649,26 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                 )
             }
 
+            // Make the simulation for 14 Day inactivity test look nICe
+            Box(
+                modifier = Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color(0xFF1E293B))
+                    .border(1.dp, Color(0xFFFF9800), RoundedCornerShape(14.dp))
+                    .clickable { AppRepository.simulateInactivityTimeout(context) }
+                    .padding(14.dp),
+                contentAlignment = Alignment.Center
+
+            ) {
+                Text(
+                    text = "⏱️ Test 14-Day Inactivity Session Expiration",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFFFFB74D)
+
+                )
+            }
+
             // Sign out link
             Text(
                 text = "Sign out of Exotic Hunt",
@@ -593,7 +676,7 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF2962FF),
                 modifier = Modifier
-                    .clickable { AppRepository.toggleAuth() }
+                    .clickable { AppRepository.logoutUser(context) }
                     .padding(vertical = 8.dp)
             )
         }
