@@ -266,33 +266,80 @@ object AppRepository {
         prefs.edit().putLong("last_active_time", fifteenDaysAgo).putBoolean("is_logged_in", false).apply()
 
         isLoggedIn = false
-        shakeFeedbackMessage = "🔒 Simulated 14 day inactivity timeout. Session expired!"
+        shakeFeedbackMessage = "Simulated 14 day inactivity timeout. Session expired!"
 
     }
 
-    // Sign in existing user account
-    fun loginUser(email: String, name: String = "Hunter", context: Context? = null){
+    // Sign in existing user account with account validation
+    fun loginUser(email: String, name: String = "Hunter", context: Context? = null): Boolean {
+        val cleanEmail = email.trim()
+        val prefs = context?.getSharedPreferences("ExoticHuntPrefs", Context.MODE_PRIVATE)
+
+        val isRegistered = prefs?.getBoolean("user_reg_${cleanEmail.lowercase()}", false) ?: false
+        val isDefaultUser = cleanEmail.equals("alex.bimbim@exotichunt.com", ignoreCase = true) || cleanEmail.equals("default@exotichunt.com", ignoreCase = true)
+
+        if (!isRegistered && !isDefaultUser){
+            shakeFeedbackMessage = "❌ No account found for $cleanEmail. Please register first!"
+
+            return false
+
+        }
+
+        val savedName = prefs?.getString("user_acc_${cleanEmail.lowercase()}_name", name) ?: name
+        val savedAge = prefs?.getInt("user_acc_${cleanEmail.lowercase()}_age", 24) ?: 24
+        val savedCountry = prefs?.getString("user_acc_${cleanEmail.lowercase()}_country", "Ireland") ?: "Ireland"
+        val savedCity = prefs?.getString("user_acc_${cleanEmail.lowercase()}_city", "Dublin") ?: "Dublin"
+
         isLoggedIn = true
-        userProfile = userProfile.copy(name = name, email = email)
+        userProfile = UserProfile(
+            name = savedName,
+            email = cleanEmail,
+            age = savedAge,
+            country = savedCountry,
+            city = savedCity
+
+        )
 
         context?.let { persistUserProfile(it) }
+        shakeFeedbackMessage = "✓ Welcome back, $savedName!"
+
+        return true
 
     }
 
     //Register a new user account
     fun registerUser(name: String, email: String, age: Int, country: String, city: String, context: Context? = null) {
+        val cleanEmail = email.trim()
         isLoggedIn = true
         userProfile = UserProfile(
             name = name,
-            email = email,
+            email = cleanEmail,
             age = age,
             country = country,
-            city = city
-
+            city = city,
+            streakCount = 1,
+            totalSpots = 0,
+            tasksCompleted = 0
         )
 
-        context?.let { persistUserProfile(it) }
+        // Clear spots for new registered account so they start with their own clean album
+        spots = emptyList()
 
+        context?.let {
+            val prefs = it.getSharedPreferences("ExoticHuntPrefs", Context.MODE_PRIVATE)
+            prefs.edit()
+                .putBoolean("user_reg_${cleanEmail.lowercase()}", true)
+                .putString("user_acc_${cleanEmail.lowercase()}_name", name)
+                .putString("user_acc_${cleanEmail.lowercase()}_email", cleanEmail)
+                .putInt("user_acc_${cleanEmail.lowercase()}_age", age)
+                .putString("user_acc_${cleanEmail.lowercase()}_country", country)
+                .putString("user_acc_${cleanEmail.lowercase()}_city", city)
+                .apply()
+
+            persistUserProfile(it)
+        }
+
+        shakeFeedbackMessage = "✓ Account registered successfully for $name!"
     }
 
     //Sign out user account

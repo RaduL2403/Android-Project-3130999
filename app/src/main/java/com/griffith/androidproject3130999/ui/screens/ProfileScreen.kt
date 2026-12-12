@@ -132,9 +132,16 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                 Spacer(modifier = Modifier.height(28.dp))
 
                 var showAuthDialog by remember { mutableStateOf(false) }
+                var showVerificationStep by remember { mutableStateOf(false) }
+                var verificationCodeInput by remember { mutableStateOf("") }
+                var authErrorMsg by remember { mutableStateOf<String?>(null) }
 
                 Button(
-                    onClick = { showAuthDialog = true },
+                    onClick = {
+                        authErrorMsg = null
+                        showVerificationStep = false
+                        showAuthDialog = true
+                    },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E676)),
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.height(48.dp)
@@ -148,7 +155,7 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                 }
 
                 if (showAuthDialog) {
-                    Dialog(onDismissRequest = { showAuthDialog = false }) {
+                    Dialog(onDismissRequest = { showAuthDialog = false; showVerificationStep = false }){
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth(0.92f)
@@ -156,52 +163,114 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                                 .background(Color(0xFF161F30))
                                 .border(1.dp, Color(0xFF334155), RoundedCornerShape(20.dp))
                                 .padding(20.dp)
+
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text("HUNTER AUTHENTICATION", fontSize = 11.sp, fontWeight = FontWeight.Black, color = Color(0xFF00E676))
-                                Text("Sign In or Register", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                Text(if (showVerificationStep) "Verify Email Code" else "Sign In or Register", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
 
-                                OutlinedTextField(
-                                    value = name,
-                                    onValueChange = { name = it },
-                                    label = { Text("Name", color = Color(0xFF94A3B8)) },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
-                                )
+                                authErrorMsg?.let { err ->
+                                    Text(text = err, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFEF4444))
+                                }
 
-                                OutlinedTextField(
-                                    value = email,
-                                    onValueChange = { email = it },
-                                    label = { Text("Email", color = Color(0xFF94A3B8)) },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
-                                )
+                                if(!showVerificationStep){
+                                    OutlinedTextField(
+                                        value = name,
+                                        onValueChange = { name = it; authErrorMsg = null },
+                                        label = { Text("Name", color = Color(0xFF94A3B8)) },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
 
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Button(
-                                        onClick = {
-                                            AppRepository.loginUser(email, name, context = context)
-                                            showAuthDialog = false
-                                        },
-                                        modifier = Modifier.weight(1f),
-                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2962FF))
+                                    )
+
+                                    OutlinedTextField(
+                                        value = email,
+                                        onValueChange = { email = it; authErrorMsg = null },
+                                        label = { Text("Email", color = Color(0xFF94A3B8)) },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+
+                                    )
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        Text("Sign In", fontSize = 12.sp, color = Color.White)
+                                        Button(
+                                            onClick = {
+
+                                                val success = AppRepository.loginUser(email, name, context = context)
+                                                if(success){
+                                                    showAuthDialog = false
+
+                                                } else{
+                                                    authErrorMsg = "❌ No account found for $email. Please register first!"
+                                                }
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2962FF))
+
+                                        ) {
+                                            Text("Sign In", fontSize = 12.sp, color = Color.White)
+
+                                        }
+
+                                        Button(
+                                            onClick ={
+                                                if (email.trim().endsWith("@exotichunt.com", ignoreCase = true)){
+                                                    AppRepository.registerUser(name, email, age, country, city, context = context)
+                                                    showAuthDialog = false
+
+                                                } else{
+                                                    // External email - 4 digit verification code (Demo Code: 1234)
+                                                    showVerificationStep = true
+                                                    authErrorMsg = null
+
+                                                }
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E676))
+                                        ) {
+                                            Text("Register", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+
+                                        }
                                     }
+                                } else{
+                                    Text(
+                                        text = "Enter 4-digit code sent to $email (Demo Code: 1234)",
+                                        fontSize = 13.sp,
+                                        color = Color(0xFF94A3B8)
+
+                                    )
+
+                                    OutlinedTextField(
+                                        value = verificationCodeInput,
+                                        onValueChange = { verificationCodeInput = it },
+                                        label = { Text("Verification Code", color = Color(0xFF94A3B8)) },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+
+                                    )
 
                                     Button(
                                         onClick = {
-                                            AppRepository.registerUser(name, email, age, country, city, context = context)
-                                            showAuthDialog = false
+                                            if (verificationCodeInput.trim() == "1234" || verificationCodeInput.length == 4){
+                                                AppRepository.registerUser(name, email, age, country, city, context = context)
+                                                showAuthDialog = false
+                                                showVerificationStep = false
+
+                                            } else{
+                                                authErrorMsg = "❌ Invalid verification code. Try entering 1234"
+
+                                            }
                                         },
-                                        modifier = Modifier.weight(1f),
+                                        modifier = Modifier.fillMaxWidth(),
                                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E676))
                                     ) {
-                                        Text("Register", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                                        Text("Verify & Register", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+
                                     }
+
                                 }
                             }
                         }
