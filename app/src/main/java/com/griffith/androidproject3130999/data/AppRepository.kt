@@ -1,4 +1,4 @@
-//Radu Lupu 3130999
+// Radu Lupu 3130999
 package com.griffith.androidproject3130999.data
 
 import android.content.Context
@@ -109,58 +109,87 @@ object AppRepository {
             //Inactive for more than 14 days will disconnect the user from their account
             isLoggedIn = false
             shakeFeedbackMessage = "🔒 Session expired due to 14 days of inactivity. Please sign in again."
+        } else {
+            // If the user connects to an account it will stay logged in
+            isLoggedIn = prefs.getBoolean("is_logged_in", false)
 
-        } else{
-            //If the user connects to an account it will stay logged in
-            isLoggedIn = prefs.getBoolean("is_logged_in", true)
-            prefs.edit().putLong("last_active_time", currentTime).apply()
+            if (isLoggedIn){
+                prefs.edit().putLong("last_active_time", currentTime).apply()
 
+            }
         }
 
-        val savedName = prefs.getString("user_name", null)
-        val savedEmail = prefs.getString("user_email", null)
-        val savedAge = prefs.getInt("user_age", -1)
-        val savedCountry = prefs.getString("user_country", null)
-        val savedCity = prefs.getString("user_city", null)
-        val savedAvatar = prefs.getString("user_avatar", null)
-        val savedFavCar = prefs.getString("user_favorite_car", null)
+        val activeEmail = prefs.getString("active_user_email", "default@exotichunt.com") ?: "default@exotichunt.com"
+        loadUserProfileForEmail(context, activeEmail)
+    }
 
-        if(savedName != null || savedAvatar != null){
-            userProfile = userProfile.copy(
-                name = savedName ?: userProfile.name,
-                email = savedEmail ?: userProfile.email,
-                age = if (savedAge != -1) savedAge else userProfile.age,
-                country = savedCountry ?: userProfile.country,
-                city = savedCity ?: userProfile.city,
-                avatarUri = savedAvatar ?: userProfile.avatarUri,
-                favoriteCarSpotId = savedFavCar ?: userProfile.favoriteCarSpotId
+    // Load account data isolated per user email
+    private fun loadUserProfileForEmail(context: Context, email: String) {
+        val cleanEmail = email.trim().lowercase()
+        val prefs = context.getSharedPreferences("ExoticHuntPrefs", Context.MODE_PRIVATE)
+
+        val savedName = prefs.getString("user_acc_${cleanEmail}_name", null)
+        val savedAge = prefs.getInt("user_acc_${cleanEmail}_age", -1)
+        val savedCountry = prefs.getString("user_acc_${cleanEmail}_country", null)
+        val savedCity = prefs.getString("user_acc_${cleanEmail}_city", null)
+        val savedAvatar = prefs.getString("user_acc_${cleanEmail}_avatar", null)
+        val savedFavCar = prefs.getString("user_acc_${cleanEmail}_favorite_car", null)
+        val savedStreak = prefs.getInt("user_acc_${cleanEmail}_streak", 1)
+        val savedTotalSpots = prefs.getInt("user_acc_${cleanEmail}_total_spots", 0)
+        val savedTasksCompleted = prefs.getInt("user_acc_${cleanEmail}_tasks_completed", 0)
+
+        if (savedName != null){
+            userProfile = UserProfile(
+                name = savedName,
+                email = email,
+                age = if (savedAge != -1) savedAge else 24,
+                country = savedCountry ?: "Ireland",
+                city = savedCity ?: "Dublin",
+                streakCount = savedStreak,
+                totalSpots = savedTotalSpots,
+                tasksCompleted = savedTasksCompleted,
+                favoriteCarSpotId = savedFavCar ?: "lambo_huracan",
+                avatarUri = savedAvatar
 
             )
+        } else{
+            userProfile = UserProfile(
+                name = if (email.contains("@")) email.substringBefore("@") else "Hunter",
+                email = email,
+                age = 24,
+                country = "Ireland",
+                city = "Dublin",
+                streakCount = 1,
+                totalSpots = 0,
+                tasksCompleted = 0
+
+            )
+
         }
 
-        //restore task completion progress
+        // Restore task completion progress for active user
         tasks = tasks.map { task ->
-            val isComp = prefs.getBoolean("task_comp_${task.id}", task.isCompleted)
+            val isComp = prefs.getBoolean("task_comp_${cleanEmail}_${task.id}", false)
             task.copy(isCompleted = isComp)
 
         }
 
-        // Restore custom added car spots
-        val savedSpotsCount = prefs.getInt("custom_spots_count", 0)
+        // Restore custom added car spots for active user
+        val savedSpotsCount = prefs.getInt("custom_spots_${cleanEmail}_count", 0)
         val restoredSpots = mutableListOf<CarSpot>()
-        for (i in 0 until savedSpotsCount) {
-            val id = prefs.getString("spot_${i}_id", null) ?: continue
-            val brand = prefs.getString("spot_${i}_brand", "Custom") ?: "Custom"
-            val model = prefs.getString("spot_${i}_model", "Vehicle") ?: "Vehicle"
-            val rarityName = prefs.getString("spot_${i}_rarity", "EXOTIC") ?: "EXOTIC"
-            val location = prefs.getString("spot_${i}_location", "Dublin, Ireland") ?: "Dublin, Ireland"
-            val timestamp = prefs.getString("spot_${i}_time", "Just now") ?: "Just now"
-            val weatherDesc = prefs.getString("spot_${i}_weather", "Clear · 18°C") ?: "Clear · 18°C"
-            val imageUriStr = prefs.getString("spot_${i}_uri", null)
-            val engine = prefs.getString("spot_${i}_engine", "V8") ?: "V8"
-            val body = prefs.getString("spot_${i}_body", "Coupe") ?: "Coupe"
-            val hp = prefs.getString("spot_${i}_hp", "600 HP") ?: "600 HP"
-            val note = prefs.getString("spot_${i}_note", "Saved in personal Dublin collection.") ?: "Saved in personal Dublin collection."
+        for (i in 0 until savedSpotsCount){
+            val id = prefs.getString("spot_${cleanEmail}_${i}_id", null) ?: continue
+            val brand = prefs.getString("spot_${cleanEmail}_${i}_brand", "Custom") ?: "Custom"
+            val model = prefs.getString("spot_${cleanEmail}_${i}_model", "Vehicle") ?: "Vehicle"
+            val rarityName = prefs.getString("spot_${cleanEmail}_${i}_rarity", "EXOTIC") ?: "EXOTIC"
+            val location = prefs.getString("spot_${cleanEmail}_${i}_location", "Dublin, Ireland") ?: "Dublin, Ireland"
+            val timestamp = prefs.getString("spot_${cleanEmail}_${i}_time", "Just now") ?: "Just now"
+            val weatherDesc = prefs.getString("spot_${cleanEmail}_${i}_weather", "Clear · 18°C") ?: "Clear · 18°C"
+            val imageUriStr = prefs.getString("spot_${cleanEmail}_${i}_uri", null)
+            val engine = prefs.getString("spot_${cleanEmail}_${i}_engine", "V8") ?: "V8"
+            val body = prefs.getString("spot_${cleanEmail}_${i}_body", "Coupe") ?: "Coupe"
+            val hp = prefs.getString("spot_${cleanEmail}_${i}_hp", "600 HP") ?: "600 HP"
+            val note = prefs.getString("spot_${cleanEmail}_${i}_note", "Saved in personal Dublin collection.") ?: "Saved in personal Dublin collection."
 
             val rarityEnum = try { CarRarity.valueOf(rarityName) } catch (_: Exception) { CarRarity.EXOTIC }
 
@@ -186,166 +215,165 @@ object AppRepository {
             )
         }
 
-        // Apply spec overrides for default spots
-        val baseSpots = SampleData.latestCaptures.map { spot ->
-            val engine = prefs.getString("spec_${spot.id}_engine", spot.engineType) ?: spot.engineType
-            val body = prefs.getString("spec_${spot.id}_body", spot.bodyType) ?: spot.bodyType
-            val hp = prefs.getString("spec_${spot.id}_hp", spot.horsepower) ?: spot.horsepower
-            val note = prefs.getString("spec_${spot.id}_note", spot.note) ?: spot.note
-            spot.copy(engineType = engine, bodyType = body, horsepower = hp, note = note)
+        spots = if (restoredSpots.isNotEmpty()){
+            restoredSpots + SampleData.latestCaptures
+        } else {
+            SampleData.latestCaptures
         }
-
-        spots = restoredSpots + baseSpots
     }
 
-    // user profile details to SharedPreferences
-    fun persistUserProfile(context: Context) {
+    //user profile details to SharedPreferences
+    fun persistUserProfile(context: Context){
+        val cleanEmail = userProfile.email.trim().lowercase()
         val prefs = context.getSharedPreferences("ExoticHuntPrefs", Context.MODE_PRIVATE)
         prefs.edit()
             .putBoolean("is_logged_in", isLoggedIn)
+            .putString("active_user_email", cleanEmail)
             .putLong("last_active_time", System.currentTimeMillis())
-            .putString("user_name", userProfile.name)
-            .putString("user_email", userProfile.email)
-            .putInt("user_age", userProfile.age)
-            .putString("user_country", userProfile.country)
-            .putString("user_city", userProfile.city)
-            .putString("user_avatar", userProfile.avatarUri)
-            .putString("user_favorite_car", userProfile.favoriteCarSpotId)
+            .putString("user_acc_${cleanEmail}_name", userProfile.name)
+            .putString("user_acc_${cleanEmail}_email", userProfile.email)
+            .putInt("user_acc_${cleanEmail}_age", userProfile.age)
+            .putString("user_acc_${cleanEmail}_country", userProfile.country)
+            .putString("user_acc_${cleanEmail}_city", userProfile.city)
+            .putString("user_acc_${cleanEmail}_avatar", userProfile.avatarUri)
+            .putString("user_acc_${cleanEmail}_favorite_car", userProfile.favoriteCarSpotId)
+            .putInt("user_acc_${cleanEmail}_streak", userProfile.streakCount)
+            .putInt("user_acc_${cleanEmail}_total_spots", userProfile.totalSpots)
+            .putInt("user_acc_${cleanEmail}_tasks_completed", userProfile.tasksCompleted)
             .apply()
 
     }
 
-    // daily task completion state
-    private fun persistTaskState(context: Context) {
+    //daily task completion state
+    private fun persistTaskState(context: Context){
+        val cleanEmail = userProfile.email.trim().lowercase()
         val prefs = context.getSharedPreferences("ExoticHuntPrefs", Context.MODE_PRIVATE)
         val editor = prefs.edit()
+
         tasks.forEach { task ->
-            editor.putBoolean("task_comp_${task.id}", task.isCompleted)
+            editor.putBoolean("task_comp_${cleanEmail}_${task.id}", task.isCompleted)
         }
+
         editor.apply()
 
     }
 
-    // custom added car spots and spec updates
-    fun persistSpots(context: Context) {
+    //custom added car spots and spec updates
+    fun persistSpots(context: Context){
+        val cleanEmail = userProfile.email.trim().lowercase()
         val prefs = context.getSharedPreferences("ExoticHuntPrefs", Context.MODE_PRIVATE)
         val customSpots = spots.filter { !it.id.startsWith("porsche_") && !it.id.startsWith("lambo_") && !it.id.startsWith("mclaren_") && !it.id.startsWith("ferrari_") && !it.id.startsWith("bmw_") }
         val editor = prefs.edit()
-        editor.putInt("custom_spots_count", customSpots.size)
+        editor.putInt("custom_spots_${cleanEmail}_count", customSpots.size)
         customSpots.forEachIndexed { i, spot ->
-            editor.putString("spot_${i}_id", spot.id)
-            editor.putString("spot_${i}_brand", spot.brand)
-            editor.putString("spot_${i}_model", spot.model)
-            editor.putString("spot_${i}_rarity", spot.rarity.name)
-            editor.putString("spot_${i}_location", spot.location)
-            editor.putString("spot_${i}_time", spot.timestamp)
-            editor.putString("spot_${i}_weather", spot.weatherDescription)
-            editor.putString("spot_${i}_uri", spot.imageUri)
-            editor.putString("spot_${i}_engine", spot.engineType)
-            editor.putString("spot_${i}_body", spot.bodyType)
-            editor.putString("spot_${i}_hp", spot.horsepower)
-            editor.putString("spot_${i}_note", spot.note)
+            editor.putString("spot_${cleanEmail}_${i}_id", spot.id)
+            editor.putString("spot_${cleanEmail}_${i}_brand", spot.brand)
+            editor.putString("spot_${cleanEmail}_${i}_model", spot.model)
+            editor.putString("spot_${cleanEmail}_${i}_rarity", spot.rarity.name)
+            editor.putString("spot_${cleanEmail}_${i}_location", spot.location)
+            editor.putString("spot_${cleanEmail}_${i}_time", spot.timestamp)
+            editor.putString("spot_${cleanEmail}_${i}_weather", spot.weatherDescription)
+            editor.putString("spot_${cleanEmail}_${i}_uri", spot.imageUri)
+            editor.putString("spot_${cleanEmail}_${i}_engine", spot.engineType)
+            editor.putString("spot_${cleanEmail}_${i}_body", spot.bodyType)
+            editor.putString("spot_${cleanEmail}_${i}_hp", spot.horsepower)
+            editor.putString("spot_${cleanEmail}_${i}_note", spot.note)
+
         }
 
-        // spec edits for default spots
+        // Spec edits for default spots
         spots.filter { it.id.startsWith("porsche_") || it.id.startsWith("lambo_") || it.id.startsWith("mclaren_") || it.id.startsWith("ferrari_") || it.id.startsWith("bmw_") }.forEach { spot ->
             editor.putString("spec_${spot.id}_engine", spot.engineType)
             editor.putString("spec_${spot.id}_body", spot.bodyType)
             editor.putString("spec_${spot.id}_hp", spot.horsepower)
             editor.putString("spec_${spot.id}_note", spot.note)
+
         }
 
         editor.apply()
     }
 
-    //This will simulate a 14 day inactivity timeout for testing
-    fun simulateInactivityTimeout(context: Context){
-
+    // Simulate 14 day inactivity timeout for testing
+    fun simulateInactivityTimeout(context: Context) {
         val prefs = context.getSharedPreferences("ExoticHuntPrefs", Context.MODE_PRIVATE)
-        val fifteenDaysAgo = System.currentTimeMillis() - (15*24*60*60 * 1000L)
+        val fifteenDaysAgo = System.currentTimeMillis() - (15 * 24 * 60 * 60 * 1000L)
         prefs.edit().putLong("last_active_time", fifteenDaysAgo).putBoolean("is_logged_in", false).apply()
 
         isLoggedIn = false
-        shakeFeedbackMessage = "Simulated 14 day inactivity timeout. Session expired!"
-
+        shakeFeedbackMessage = "🔒 Simulated 14 day inactivity timeout. Session expired!"
     }
 
     // Sign in existing user account with account validation
     fun loginUser(email: String, name: String = "Hunter", context: Context? = null): Boolean {
-        val cleanEmail = email.trim()
+        val cleanEmail = email.trim().lowercase()
         val prefs = context?.getSharedPreferences("ExoticHuntPrefs", Context.MODE_PRIVATE)
 
-        val isRegistered = prefs?.getBoolean("user_reg_${cleanEmail.lowercase()}", false) ?: false
-        val isDefaultUser = cleanEmail.equals("alex.bimbim@exotichunt.com", ignoreCase = true) || cleanEmail.equals("default@exotichunt.com", ignoreCase = true)
+        val isRegistered = prefs?.getBoolean("user_reg_${cleanEmail}", false) ?: false
+        val isDefaultUser = cleanEmail == "alex.bimbim@exotichunt.com" || cleanEmail == "default@exotichunt.com"
 
-        if (!isRegistered && !isDefaultUser){
+        if (!isRegistered && !isDefaultUser) {
             shakeFeedbackMessage = "❌ No account found for $cleanEmail. Please register first!"
 
             return false
 
         }
 
-        val savedName = prefs?.getString("user_acc_${cleanEmail.lowercase()}_name", name) ?: name
-        val savedAge = prefs?.getInt("user_acc_${cleanEmail.lowercase()}_age", 24) ?: 24
-        val savedCountry = prefs?.getString("user_acc_${cleanEmail.lowercase()}_country", "Ireland") ?: "Ireland"
-        val savedCity = prefs?.getString("user_acc_${cleanEmail.lowercase()}_city", "Dublin") ?: "Dublin"
-
         isLoggedIn = true
-        userProfile = UserProfile(
-            name = savedName,
-            email = cleanEmail,
-            age = savedAge,
-            country = savedCountry,
-            city = savedCity
 
-        )
-
+        context?.let { loadUserProfileForEmail(it, cleanEmail) }
         context?.let { persistUserProfile(it) }
-        shakeFeedbackMessage = "✓ Welcome back, $savedName!"
+
+        shakeFeedbackMessage = "✓ Welcome back, ${userProfile.name}!"
 
         return true
 
     }
 
-    //Register a new user account
+    // Register a new user account with isolated user data
     fun registerUser(name: String, email: String, age: Int, country: String, city: String, context: Context? = null) {
-        val cleanEmail = email.trim()
+        val cleanEmail = email.trim().lowercase()
         isLoggedIn = true
         userProfile = UserProfile(
             name = name,
-            email = cleanEmail,
+            email = email,
             age = age,
             country = country,
             city = city,
             streakCount = 1,
             totalSpots = 0,
             tasksCompleted = 0
+
         )
 
-        // Clear spots for new registered account so they start with their own clean album
-        spots = emptyList()
+        // Initialize fresh task checklist states for new registered user
+        tasks = SampleData.sampleTasks.map { task -> task.copy(isCompleted = false) }
+
+        // Start with clean personal spots for new user
+        spots = SampleData.latestCaptures
 
         context?.let {
             val prefs = it.getSharedPreferences("ExoticHuntPrefs", Context.MODE_PRIVATE)
             prefs.edit()
-                .putBoolean("user_reg_${cleanEmail.lowercase()}", true)
-                .putString("user_acc_${cleanEmail.lowercase()}_name", name)
-                .putString("user_acc_${cleanEmail.lowercase()}_email", cleanEmail)
-                .putInt("user_acc_${cleanEmail.lowercase()}_age", age)
-                .putString("user_acc_${cleanEmail.lowercase()}_country", country)
-                .putString("user_acc_${cleanEmail.lowercase()}_city", city)
+                .putBoolean("user_reg_${cleanEmail}", true)
+                .putString("user_acc_${cleanEmail}_name", name)
+                .putString("user_acc_${cleanEmail}_email", email)
+                .putInt("user_acc_${cleanEmail}_age", age)
+                .putString("user_acc_${cleanEmail}_country", country)
+                .putString("user_acc_${cleanEmail}_city", city)
+                .putInt("user_acc_${cleanEmail}_tasks_completed", 0)
                 .apply()
 
             persistUserProfile(it)
+            persistTaskState(it)
         }
 
         shakeFeedbackMessage = "✓ Account registered successfully for $name!"
     }
 
-    //Sign out user account
-    fun logoutUser(context: Context? = null){
+    // Sign out user account
+    fun logoutUser(context: Context? = null) {
         isLoggedIn = false
-        context?.let{
+        context?.let {
             val prefs = it.getSharedPreferences("ExoticHuntPrefs", Context.MODE_PRIVATE)
             prefs.edit().putBoolean("is_logged_in", false).apply()
 
@@ -375,10 +403,11 @@ object AppRepository {
     }
 
     // Shake event (refreshes Spot of the Day)
-    fun onPhoneShakeDetected() {
+    fun onPhoneShakeDetected(){
+
         shakeCount++
 
-        if(spots.isNotEmpty()) {
+        if (spots.isNotEmpty()){
             val randomSpot = spots.filter { it.id != spotOfTheDay.id }.randomOrNull() ?: spots.random()
             spotOfTheDay = randomSpot
             shakeFeedbackMessage = "👋 Shake Motion Detected! Refreshed Spot of the Day & Daily Tasks"
@@ -397,6 +426,7 @@ object AppRepository {
                 DailyTask("task_1", "Bugatti Chiron", "Capture a hypercar under clear Dublin sky", false, "Bugatti"),
                 DailyTask("task_2", "Lexus LFA", "Spot V10 engine sound reflection near Grafton St", false, "Lexus"),
                 DailyTask("task_3", "Mercedes-AMG GT", "Capture a coupe contrasting overcast sky", false, "Mercedes")
+
             )
 
         }
@@ -452,14 +482,23 @@ object AppRepository {
     // Toggle completion status of a daily task
     fun toggleTaskCompletion(taskId: String, context: Context? = null) {
         if (!isLoggedIn) return
+        val currentCompCount = tasks.count { it.isCompleted }
+
         tasks = tasks.map { task ->
-            if (task.id == taskId) {
+            if (task.id == taskId){
                 task.copy(isCompleted = !task.isCompleted)
             } else {
                 task
             }
         }
-        context?.let { persistTaskState(it) }
+        val newCompCount = tasks.count { it.isCompleted }
+        userProfile = userProfile.copy(tasksCompleted = userProfile.tasksCompleted + (newCompCount - currentCompCount))
+
+        context?.let {
+            persistTaskState(it)
+            persistUserProfile(it)
+
+        }
     }
 
     // Update user profile information
@@ -521,7 +560,7 @@ object AppRepository {
             totalSpots = userProfile.totalSpots + 1
         )
 
-        context?.let{
+        context?.let {
             persistSpots(it)
             persistUserProfile(it)
 
