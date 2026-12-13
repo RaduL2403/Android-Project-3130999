@@ -26,7 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.griffith.androidproject3130999.data.Screen
-
+import com.griffith.androidproject3130999.ui.theme.*
 
 // Bottom navigation bar
 @Composable
@@ -35,7 +35,7 @@ fun BottomNavBar(activeScreen: Screen, onScreenSelected: (Screen) -> Unit, modif
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(Color(0xFF111827))
+            .background(AppDarkNav)
             .navigationBarsPadding()
             .padding(vertical = 6.dp),
         contentAlignment = Alignment.Center
@@ -73,7 +73,7 @@ fun BottomNavBar(activeScreen: Screen, onScreenSelected: (Screen) -> Unit, modif
                     modifier = Modifier
                         .size(50.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF00E676))
+                        .background(AppGreen)
                         .clickable { onScreenSelected(Screen.CAMERA) },
                     contentAlignment = Alignment.Center
                 ) {
@@ -117,7 +117,7 @@ private fun NavItem( title: String, icon: String,
             modifier = Modifier.height(3.dp)
                 .width(28.dp)
                 .clip(RoundedCornerShape(2.dp))
-                .background(if (isSelected) Color(0xFF00E676) else Color.Transparent))
+                .background(if (isSelected) AppGreen else Color.Transparent))
 
         Text( text = icon,
             fontSize = 18.sp,
@@ -126,7 +126,7 @@ private fun NavItem( title: String, icon: String,
         Text( text = title,
             fontSize = 10.sp,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-            color = if (isSelected) Color.White else Color(0xFF9CA3AF))
+            color = if (isSelected) Color.White else AppTextMuted)
 
     }
 

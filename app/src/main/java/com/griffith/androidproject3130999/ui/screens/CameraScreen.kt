@@ -49,7 +49,7 @@ import com.griffith.androidproject3130999.data.AppRepository
 import com.griffith.androidproject3130999.data.CarRarity
 import com.griffith.androidproject3130999.data.CarSpot
 import com.griffith.androidproject3130999.data.Screen
-
+import com.griffith.androidproject3130999.ui.theme.*
 
 // Camera Screen
 @Composable
@@ -85,10 +85,10 @@ fun CameraScreen(onTriggerCameraIntent: () -> Unit, onTriggerGalleryIntent: () -
 
     if (!isReviewing) {
         // Live Camera
-        Box(modifier = modifier.fillMaxSize().background(Color(0xFF0F172A) )) {
+        Box(modifier = modifier.fillMaxSize().background(AppBackgroundDark)) {
             // Viewfinder Preview Canvas
             Box(
-                modifier = Modifier.fillMaxSize().padding(bottom = 90.dp).background(Color(0xFF1E293B)),
+                modifier = Modifier.fillMaxSize().padding(bottom = 90.dp).background(AppCardDark),
                 contentAlignment = Alignment.Center
 
             ){
@@ -106,7 +106,7 @@ fun CameraScreen(onTriggerCameraIntent: () -> Unit, onTriggerGalleryIntent: () -
 
                 //Viewfinder target
                 Box(
-                    modifier = Modifier.size(260.dp, 180.dp).border(2.dp, Color(0xFF00E676), RoundedCornerShape(16.dp))
+                    modifier = Modifier.size(260.dp, 180.dp).border(2.dp, AppGreen, RoundedCornerShape(16.dp))
                 )
 
                 //Camera preview (a tag)
@@ -121,7 +121,7 @@ fun CameraScreen(onTriggerCameraIntent: () -> Unit, onTriggerGalleryIntent: () -
                     Text( text = if (AppRepository.isNightMode) "🌙 Night Spotting Mode · Live" else "Camera preview · Live",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (AppRepository.isNightMode) Color(0xFF90CAF9) else Color.White
+                        color = if (AppRepository.isNightMode) AppNightBlue else Color.White
                     )
 
 
@@ -148,7 +148,7 @@ fun CameraScreen(onTriggerCameraIntent: () -> Unit, onTriggerGalleryIntent: () -
                 modifier = Modifier.fillMaxWidth()
                     .height(90.dp)
                     .align(Alignment.BottomCenter)
-                    .background(Color(0xFF0B0F17))
+                    .background(AppNavbarBg)
                     .padding(horizontal = 24.dp),
                 contentAlignment = Alignment.Center
 
@@ -162,7 +162,7 @@ fun CameraScreen(onTriggerCameraIntent: () -> Unit, onTriggerGalleryIntent: () -
                     Box(
                         modifier = Modifier.size(44.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFF1E293B))
+                            .background(AppCardDark)
                             .clickable { onTriggerCameraIntent() },
                         contentAlignment = Alignment.Center
 
@@ -177,7 +177,7 @@ fun CameraScreen(onTriggerCameraIntent: () -> Unit, onTriggerGalleryIntent: () -
                         modifier = Modifier.size(68.dp)
                             .clip(CircleShape)
                             .background(Color.White)
-                            .border(4.dp, Color(0xFF00E676), CircleShape)
+                            .border(4.dp, AppGreen, CircleShape)
                             .clickable { isReviewingCapture = true },
                         contentAlignment = Alignment.Center
 
@@ -191,7 +191,7 @@ fun CameraScreen(onTriggerCameraIntent: () -> Unit, onTriggerGalleryIntent: () -
                     // Gallery Picker Button
                     Box(
                         modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFF1E293B))
+                            .background(AppCardDark)
                             .clickable { onTriggerGalleryIntent() },
                         contentAlignment = Alignment.Center
                     ) {
@@ -211,12 +211,12 @@ fun CameraScreen(onTriggerCameraIntent: () -> Unit, onTriggerGalleryIntent: () -
 
         Column(
             modifier = modifier.fillMaxSize()
-                .background(Color(0xFF0B0F17))
+                .background(AppNavbarBg)
                 .verticalScroll(rememberScrollState())
         ) {
             //Captured image header
             Box(
-                modifier = Modifier.fillMaxWidth().height(320.dp).background(Color(0xFF1E293B)),
+                modifier = Modifier.fillMaxWidth().height(320.dp).background(AppCardDark),
                 contentAlignment = Alignment.Center
             ) {
                 if (galleryBitmap != null) {
@@ -242,7 +242,7 @@ fun CameraScreen(onTriggerCameraIntent: () -> Unit, onTriggerGalleryIntent: () -
                         text = "🤖 AI SCANNING PHOTO · Review capture",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF00E676)
+                        color = AppGreen
                     )
                 }
 
@@ -271,7 +271,7 @@ fun CameraScreen(onTriggerCameraIntent: () -> Unit, onTriggerGalleryIntent: () -
                     text = "CAPTURE DETAILS · AI IDENTIFICATION",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Black,
-                    color = Color(0xFF94A3B8)
+                    color = AppTextMuted
                 )
 
                 Spacer(modifier = Modifier.height(10.dp))
@@ -281,8 +281,8 @@ fun CameraScreen(onTriggerCameraIntent: () -> Unit, onTriggerGalleryIntent: () -
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFF1E293B))
-                            .border(1.dp, Color(0xFF00E676), RoundedCornerShape(12.dp))
+                            .background(AppCardDark)
+                            .border(1.dp, AppGreen, RoundedCornerShape(12.dp))
                             .clickable { isBrandDropdownExpanded = true }
                             .padding(horizontal = 14.dp, vertical = 8.dp)
                     ) {
@@ -290,7 +290,7 @@ fun CameraScreen(onTriggerCameraIntent: () -> Unit, onTriggerGalleryIntent: () -
                             text = "Brand: $brandInput ▾",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF00E676)
+                            color = AppGreen
 
                         )
 
@@ -300,7 +300,7 @@ fun CameraScreen(onTriggerCameraIntent: () -> Unit, onTriggerGalleryIntent: () -
                     DropdownMenu(
                         expanded = isBrandDropdownExpanded,
                         onDismissRequest = { isBrandDropdownExpanded = false },
-                        modifier = Modifier.background(Color(0xFF1E293B))
+                        modifier = Modifier.background(AppCardDark)
 
                     ) {
                         brandOptions.forEach { brandName ->
@@ -380,7 +380,7 @@ fun CameraScreen(onTriggerCameraIntent: () -> Unit, onTriggerGalleryIntent: () -
                 //Meta data grid
                 Row(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(text = "Location", fontSize = 12.sp, color = Color(0xFF64748B))
+                        Text(text = "Location", fontSize = 12.sp, color = AppTextMuted)
                         Text(
                             text = "Grafton Street, Dublin",
                             fontSize = 14.sp,
@@ -392,7 +392,7 @@ fun CameraScreen(onTriggerCameraIntent: () -> Unit, onTriggerGalleryIntent: () -
                     }
 
                     Column(modifier = Modifier.weight(1f)){
-                        Text(text = "Weather", fontSize = 12.sp, color = Color(0xFF64748B))
+                        Text(text = "Weather", fontSize = 12.sp, color = AppTextMuted)
                         Text(
                             text = "${AppRepository.weather.condition} · ${AppRepository.weather.tempC}°C",
                             fontSize = 14.sp,
@@ -418,7 +418,7 @@ fun CameraScreen(onTriggerCameraIntent: () -> Unit, onTriggerGalleryIntent: () -
                         },
                         modifier = Modifier.weight(1f).height(48.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
-                        border = BorderStroke(1.dp, Color(0xFF334155)),
+                        border = BorderStroke(1.dp, AppBorderDark),
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Text(
@@ -513,7 +513,7 @@ fun CameraScreen(onTriggerCameraIntent: () -> Unit, onTriggerGalleryIntent: () -
 
                         },
                         modifier = Modifier.weight(1f).height(48.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2962FF)),
+                        colors = ButtonDefaults.buttonColors(containerColor = AppBlue),
                         shape = RoundedCornerShape(12.dp)
 
                     ) {

@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.griffith.androidproject3130999.data.AppRepository
+import com.griffith.androidproject3130999.ui.theme.*
 
 
 // Profile Screen
@@ -66,6 +67,9 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
     var country by remember(profile.email) { mutableStateOf(profile.country) }
     var city by remember(profile.email) { mutableStateOf(profile.city) }
     var isSavedMessageVisible by remember { mutableStateOf(false) }
+    var showEmailVerifyDialog by remember { mutableStateOf(false) }
+    var emailVerifyCode by remember { mutableStateOf("") }
+    var emailVerifyError by remember { mutableStateOf<String?>(null) }
 
 
     // Favorite car dropdown state
@@ -82,7 +86,7 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFF0F172A))
+            .background(AppBackgroundDark)
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -101,8 +105,8 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                     modifier = Modifier
                         .size(80.dp)
                         .clip(CircleShape)
-                        .border(1.dp, Color(0xFF00E676), CircleShape)
-                        .background(Color(0xFF1E293B)),
+                        .border(1.dp, AppGreen, CircleShape)
+                        .background(AppCardDark),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(text = "👤", fontSize = 36.sp)
@@ -123,7 +127,7 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                 Text(
                     text = "Sign in to make this space yours, save your catches, and build a collection worth sharing.",
                     fontSize = 14.sp,
-                    color = Color(0xFF94A3B8),
+                    color = AppTextMuted,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 24.dp)
 
@@ -134,15 +138,19 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                 var showAuthDialog by remember { mutableStateOf(false) }
                 var showVerificationStep by remember { mutableStateOf(false) }
                 var verificationCodeInput by remember { mutableStateOf("") }
+                var authNameInput by remember { mutableStateOf("") }
+                var authEmailInput by remember { mutableStateOf("") }
                 var authErrorMsg by remember { mutableStateOf<String?>(null) }
 
                 Button(
                     onClick = {
+                        authNameInput = ""
+                        authEmailInput = ""
                         authErrorMsg = null
                         showVerificationStep = false
                         showAuthDialog = true
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E676)),
+                    colors = ButtonDefaults.buttonColors(containerColor = AppGreen),
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.height(48.dp)
                 ) {
@@ -150,7 +158,7 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                         text = "Sign in or create account",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF0F172A)
+                        color = AppBackgroundDark
                     )
                 }
 
@@ -160,36 +168,34 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                             modifier = Modifier
                                 .fillMaxWidth(0.92f)
                                 .clip(RoundedCornerShape(20.dp))
-                                .background(Color(0xFF161F30))
-                                .border(1.dp, Color(0xFF334155), RoundedCornerShape(20.dp))
+                                .background(AppSurfaceDark)
+                                .border(1.dp, AppBorderDark, RoundedCornerShape(20.dp))
                                 .padding(20.dp)
 
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text("HUNTER AUTHENTICATION", fontSize = 11.sp, fontWeight = FontWeight.Black, color = Color(0xFF00E676))
+                                Text("HUNTER AUTHENTICATION", fontSize = 11.sp, fontWeight = FontWeight.Black, color = AppGreen)
                                 Text(if (showVerificationStep) "Verify Email Code" else "Sign In or Register", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
 
                                 authErrorMsg?.let { err ->
-                                    Text(text = err, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFEF4444))
+                                    Text(text = err, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AppRed)
                                 }
 
                                 if(!showVerificationStep){
                                     OutlinedTextField(
-                                        value = name,
-                                        onValueChange = { name = it; authErrorMsg = null },
-                                        label = { Text("Name", color = Color(0xFF94A3B8)) },
+                                        value = authNameInput,
+                                        onValueChange = { authNameInput = it; authErrorMsg = null },
+                                        label = { Text("Name", color = AppTextMuted) },
                                         modifier = Modifier.fillMaxWidth(),
-                                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
-
+                                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedBorderColor = AppGreen, unfocusedBorderColor = AppBorderDark)
                                     )
 
                                     OutlinedTextField(
-                                        value = email,
-                                        onValueChange = { email = it; authErrorMsg = null },
-                                        label = { Text("Email", color = Color(0xFF94A3B8)) },
+                                        value = authEmailInput,
+                                        onValueChange = { authEmailInput = it; authErrorMsg = null },
+                                        label = { Text("Email", color = AppTextMuted) },
                                         modifier = Modifier.fillMaxWidth(),
-                                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
-
+                                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedBorderColor = AppGreen, unfocusedBorderColor = AppBorderDark)
                                     )
 
                                     Row(
@@ -198,77 +204,72 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                                     ) {
                                         Button(
                                             onClick = {
-
-                                                val success = AppRepository.loginUser(email, name, context = context)
+                                                val success = AppRepository.loginUser(authEmailInput, authNameInput, context = context)
                                                 if(success){
                                                     showAuthDialog = false
-
                                                 } else{
-                                                    authErrorMsg = "❌ No account found for $email. Please register first!"
+                                                    authErrorMsg = AppRepository.shakeFeedbackMessage ?: "❌ Sign in failed."
                                                 }
                                             },
                                             modifier = Modifier.weight(1f),
-                                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2962FF))
-
+                                            colors = ButtonDefaults.buttonColors(containerColor = AppBlue)
                                         ) {
                                             Text("Sign In", fontSize = 12.sp, color = Color.White)
 
                                         }
 
                                         Button(
-                                            onClick ={
-                                                if (email.trim().endsWith("@exotichunt.com", ignoreCase = true)){
-                                                    AppRepository.registerUser(name, email, age, country, city, context = context)
-                                                    showAuthDialog = false
-
-                                                } else{
-                                                    // External email - 4 digit verification code (Demo Code: 1234)
+                                            onClick = {
+                                                if (authEmailInput.trim().endsWith("@exotichunt.com", ignoreCase = true)) {
+                                                    val success = AppRepository.registerUser(authNameInput, authEmailInput, 24, "Ireland", "Dublin", context = context)
+                                                    if (success) showAuthDialog = false
+                                                    else authErrorMsg = AppRepository.shakeFeedbackMessage ?: "❌ Registration failed."
+                                                } else {
                                                     showVerificationStep = true
                                                     authErrorMsg = null
-
                                                 }
                                             },
                                             modifier = Modifier.weight(1f),
-                                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E676))
+                                            colors = ButtonDefaults.buttonColors(containerColor = AppGreen)
                                         ) {
-                                            Text("Register", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
-
+                                            Text("Register", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AppBackgroundDark)
                                         }
                                     }
                                 } else{
                                     Text(
-                                        text = "Enter 4-digit code sent to $email (Demo Code: 1234)",
+                                        text = "Enter 4-digit code sent to $authEmailInput (Demo Code: 1234)",
                                         fontSize = 13.sp,
-                                        color = Color(0xFF94A3B8)
-
+                                        color = AppTextMuted
                                     )
 
                                     OutlinedTextField(
                                         value = verificationCodeInput,
                                         onValueChange = { verificationCodeInput = it },
-                                        label = { Text("Verification Code", color = Color(0xFF94A3B8)) },
+                                        label = { Text("Verification Code", color = AppTextMuted) },
                                         modifier = Modifier.fillMaxWidth(),
-                                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedBorderColor = AppGreen, unfocusedBorderColor = AppBorderDark)
 
                                     )
 
                                     Button(
                                         onClick = {
                                             if (verificationCodeInput.trim() == "1234" || verificationCodeInput.length == 4){
-                                                AppRepository.registerUser(name, email, age, country, city, context = context)
-                                                showAuthDialog = false
-                                                showVerificationStep = false
-
-                                            } else{
+                                                val success = AppRepository.registerUser(authNameInput, authEmailInput, 24, "Ireland", "Dublin", context = context)
+                                                if (success) {
+                                                    showAuthDialog = false
+                                                    showVerificationStep = false
+                                                } else {
+                                                    authErrorMsg = AppRepository.shakeFeedbackMessage ?: "❌ Registration failed."
+                                                    showVerificationStep = false
+                                                }
+                                            } else {
                                                 authErrorMsg = "❌ Invalid verification code. Try entering 1234"
-
                                             }
                                         },
                                         modifier = Modifier.fillMaxWidth(),
-                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E676))
+                                        colors = ButtonDefaults.buttonColors(containerColor = AppGreen)
                                     ) {
-                                        Text("Verify & Register", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
-
+                                        Text("Verify & Register", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AppBackgroundDark)
                                     }
 
                                 }
@@ -284,8 +285,7 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                     text = "BEHIND THE LENS",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Black,
-                    color = Color(0xFF00E676)
-
+                    color = AppGreen
                 )
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -299,7 +299,7 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                         text = ".",
                         fontSize = 28.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF00E676)
+                        color = AppGreen
                     )
 
                 }
@@ -311,8 +311,8 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF00E676).copy(alpha = 0.2f))
-                        .border(1.dp, Color(0xFF00E676), RoundedCornerShape(12.dp))
+                        .background(AppGreen.copy(alpha = 0.2f))
+                        .border(1.dp, AppGreen, RoundedCornerShape(12.dp))
                         .padding(12.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -320,8 +320,7 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                         text = "✓ Profile details updated successfully!",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF00E676)
-
+                        color = AppGreen
                     )
                 }
             }
@@ -331,8 +330,8 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(24.dp))
-                    .background(Color(0xFF161F30))
-                    .border(1.dp, Color(0xFF334155), RoundedCornerShape(24.dp))
+                    .background(AppSurfaceDark)
+                    .border(1.dp, AppBorderDark, RoundedCornerShape(24.dp))
                     .padding(20.dp)
 
             ) {
@@ -358,8 +357,8 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                         modifier = Modifier
                             .size(76.dp)
                             .clip(CircleShape)
-                            .border(2.dp, Color(0xFF00E676), CircleShape)
-                            .background(Color(0xFF1E293B))
+                            .border(2.dp, AppGreen, CircleShape)
+                            .background(AppCardDark)
                             .clickable { onPickAvatar() },
                         contentAlignment = Alignment.Center
                     ) {
@@ -370,13 +369,13 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                                 modifier = Modifier.fillMaxSize(),
                                 contentScale = ContentScale.Crop
                             )
-                        } else{
-                            Column(horizontalAlignment = Alignment.CenterHorizontally){
+                        } else {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
                                     text = if (name.length >= 2) name.substring(0, 2).uppercase() else "JO",
                                     fontSize = 22.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF00E676)
+                                    color = AppGreen
                                 )
 
                                 Text(
@@ -403,20 +402,20 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                         Text(
                             text = "Street collector",
                             fontSize = 13.sp,
-                            color = Color(0xFF94A3B8)
+                            color = AppTextMuted
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(12.dp))
-                                .border(1.dp, Color(0xFF00E676), RoundedCornerShape(12.dp))
+                                .border(1.dp, AppGreen, RoundedCornerShape(12.dp))
                                 .padding(horizontal = 8.dp, vertical = 2.dp)
                         ) {
                             Text(
                                 text = "📷 ${spots.size} CATCHES COLLECTED",
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF00E676)
+                                color = AppGreen
                             )
                         }
                     }
@@ -428,13 +427,13 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Your name", color = Color(0xFF94A3B8)) },
+                    label = { Text("Your name", color = AppTextMuted) },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = Color.White,
                         unfocusedTextColor = Color.White,
-                        focusedBorderColor = Color(0xFF00E676),
-                        unfocusedBorderColor = Color(0xFF334155)
+                        focusedBorderColor = AppGreen,
+                        unfocusedBorderColor = AppBorderDark
                     )
                 )
 
@@ -443,13 +442,13 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it },
-                    label = { Text("Email · only visible to you", color = Color(0xFF94A3B8)) },
+                    label = { Text("Email · only visible to you", color = AppTextMuted) },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = Color.White,
                         unfocusedTextColor = Color.White,
-                        focusedBorderColor = Color(0xFF00E676),
-                        unfocusedBorderColor = Color(0xFF334155)
+                        focusedBorderColor = AppGreen,
+                        unfocusedBorderColor = AppBorderDark
                     )
                 )
 
@@ -460,11 +459,11 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF0F172A))
-                        .border(1.dp, Color(0xFF334155), RoundedCornerShape(12.dp))
+                        .background(AppBackgroundDark)
+                        .border(1.dp, AppBorderDark, RoundedCornerShape(12.dp))
                         .padding(14.dp)
                 ) {
-                    Text(text = "Age", fontSize = 12.sp, color = Color(0xFF94A3B8))
+                    Text(text = "Age", fontSize = 12.sp, color = AppTextMuted)
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -475,7 +474,7 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                             modifier = Modifier
                                 .size(36.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFF1E293B))
+                                .background(AppCardDark)
                                 .clickable { if (age > 18) age-- },
                             contentAlignment = Alignment.Center
                         ) {
@@ -493,7 +492,7 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                             modifier = Modifier
                                 .size(36.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFF1E293B))
+                                .background(AppCardDark)
                                 .clickable { age++ },
                             contentAlignment = Alignment.Center
                         ) {
@@ -507,13 +506,13 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                 OutlinedTextField(
                     value = country,
                     onValueChange = { country = it },
-                    label = { Text("Country", color = Color(0xFF94A3B8)) },
+                    label = { Text("Country", color = AppTextMuted) },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = Color.White,
                         unfocusedTextColor = Color.White,
-                        focusedBorderColor = Color(0xFF00E676),
-                        unfocusedBorderColor = Color(0xFF334155)
+                        focusedBorderColor = AppGreen,
+                        unfocusedBorderColor = AppBorderDark
                     )
                 )
 
@@ -522,13 +521,13 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                 OutlinedTextField(
                     value = city,
                     onValueChange = { city = it },
-                    label = { Text("City", color = Color(0xFF94A3B8)) },
+                    label = { Text("City", color = AppTextMuted) },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = Color.White,
                         unfocusedTextColor = Color.White,
-                        focusedBorderColor = Color(0xFF00E676),
-                        unfocusedBorderColor = Color(0xFF334155)
+                        focusedBorderColor = AppGreen,
+                        unfocusedBorderColor = AppBorderDark
                     )
                 )
 
@@ -543,7 +542,7 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                     Text(
                         text = "Discard",
                         fontSize = 14.sp,
-                        color = Color(0xFF94A3B8),
+                        color = AppTextMuted,
                         modifier = Modifier
                             .clickable {
                                 name = profile.name
@@ -560,28 +559,30 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
 
                     Button(
                         onClick = {
-                            AppRepository.updateUserProfile(
-                                profile.copy(
-                                    name = name,
-                                    email = email,
-                                    age = age,
-                                    country = country,
-                                    city = city
-                                ),
-                                context = context
-
-                            )
-                            isSavedMessageVisible = true
+                            if (email.trim().lowercase() != profile.email.trim().lowercase() && !email.trim().endsWith("@exotichunt.com", ignoreCase = true)) {
+                                showEmailVerifyDialog = true
+                            } else {
+                                AppRepository.updateUserProfile(
+                                    profile.copy(
+                                        name = name,
+                                        email = email,
+                                        age = age,
+                                        country = country,
+                                        city = city
+                                    ),
+                                    context = context
+                                )
+                                isSavedMessageVisible = true
+                            }
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E676)),
+                        colors = ButtonDefaults.buttonColors(containerColor = AppGreen),
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Text(
                             text = "Save profile",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF0F172A)
-
+                            color = AppBackgroundDark
                         )
 
                     }
@@ -598,32 +599,35 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(20.dp))
-                        .background(Color(0xFF161F30))
-                        .border(1.dp, Color(0xFF334155), RoundedCornerShape(20.dp))
+                        .background(AppSurfaceDark)
+                        .border(1.dp, AppBorderDark, RoundedCornerShape(20.dp))
                         .padding(16.dp)
                 ) {
                     Text(text = "📷", fontSize = 20.sp)
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(text = "${spots.size}",
+                    Text(
+                        text = "${spots.size}",
                         fontSize = 26.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
-                    Text( text = "Cars spotted",
+                    Text(
+                        text = "Cars spotted",
                         fontSize = 12.sp,
-                        color = Color(0xFF94A3B8)
+                        color = AppTextMuted
                     )
                 }
 
                 // Tasks completed card
                 Column(
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
                         .clip(RoundedCornerShape(20.dp))
-                        .background(Color(0xFF161F30))
-                        .border(1.dp, Color(0xFF334155), RoundedCornerShape(20.dp))
+                        .background(AppSurfaceDark)
+                        .border(1.dp, AppBorderDark, RoundedCornerShape(20.dp))
                         .padding(16.dp)
                 ) {
-                    Text(text = "✓", fontSize = 20.sp, color = Color(0xFF00E676))
+                    Text(text = "✓", fontSize = 20.sp, color = AppGreen)
                     Spacer(modifier = Modifier.height(8.dp))
                     Text( text = "${profile.tasksCompleted}",
                         fontSize = 26.sp,
@@ -633,7 +637,8 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                     Text(
                         text = "Tasks completed",
                         fontSize = 12.sp,
-                        color = Color(0xFF94A3B8))
+                        color = AppTextMuted
+                    )
                 }
             }
 
@@ -641,14 +646,14 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
             Column(
                 modifier = Modifier.fillMaxWidth()
                     .clip(RoundedCornerShape(24.dp))
-                    .background(Color(0xFF161F30))
-                    .border(1.dp, Color(0xFF334155), RoundedCornerShape(24.dp))
+                    .background(AppSurfaceDark)
+                    .border(1.dp, AppBorderDark, RoundedCornerShape(24.dp))
                     .padding(20.dp)
             ) {
                 Text( text = "THE DREAM GARAGE",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Black,
-                    color = Color(0xFF00E676)
+                    color = AppGreen
                 )
                 Text(text = "Favourite car",
                     fontSize = 20.sp,
@@ -662,8 +667,8 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                     Box(
                         modifier = Modifier.fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFF0F172A))
-                            .border(1.dp, Color(0xFF334155), RoundedCornerShape(12.dp))
+                            .background(AppBackgroundDark)
+                            .border(1.dp, AppBorderDark, RoundedCornerShape(12.dp))
                             .clickable { isFavDropdownExpanded = true }
                             .padding(14.dp)
                     ){
@@ -673,17 +678,16 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                         ) {
                             Text( text = selectedFavName,
                                 fontSize = 14.sp,
-                                color = Color.White)
-                            Text(text = "▾", fontSize = 14.sp, color = Color(0xFF00E676))
-
-
+                                color = Color.White
+                            )
+                            Text(text = "▾", fontSize = 14.sp, color = AppGreen)
                         }
                     }
 
                     DropdownMenu(
                         expanded = isFavDropdownExpanded,
                         onDismissRequest = { isFavDropdownExpanded = false },
-                        modifier = Modifier.background(Color(0xFF1E293B))
+                        modifier = Modifier.background(AppCardDark)
                     ) {
                         spots.forEach { carSpot ->
                             DropdownMenuItem(
@@ -714,7 +718,7 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                 Text(
                     text = "Every hunter has one. Pick a catch that makes you look twice.",
                     fontSize = 12.sp,
-                    color = Color(0xFF94A3B8)
+                    color = AppTextMuted
                 )
             }
 
@@ -722,8 +726,8 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
             Box(
                 modifier = Modifier.fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xFF1E293B))
-                    .border(1.dp, Color(0xFFFF9800), RoundedCornerShape(14.dp))
+                    .background(AppCardDark)
+                    .border(1.dp, AppDayOrange, RoundedCornerShape(14.dp))
                     .clickable { AppRepository.simulateInactivityTimeout(context) }
                     .padding(14.dp),
                 contentAlignment = Alignment.Center
@@ -733,8 +737,7 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                     text = "⏱️ Test 14-Day Inactivity Session Expiration",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFFFFB74D)
-
+                    color = AppDayOrange
                 )
             }
 
@@ -743,11 +746,81 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                 text = "Sign out of Exotic Hunt",
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF2962FF),
+                color = AppBlue,
                 modifier = Modifier
                     .clickable { AppRepository.logoutUser(context) }
                     .padding(vertical = 8.dp)
             )
+
+            // Delete account link
+            Text(
+                text = "Delete account",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = AppRed,
+                modifier = Modifier
+                    .clickable { AppRepository.deleteUserAccount(context) }
+                    .padding(vertical = 8.dp)
+
+            )
+
+            if (showEmailVerifyDialog){
+                Dialog(onDismissRequest = { showEmailVerifyDialog = false }) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.92f)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(AppSurfaceDark)
+                            .border(1.dp, AppBorderDark, RoundedCornerShape(20.dp))
+                            .padding(20.dp)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("VERIFY NEW EMAIL", fontSize = 11.sp, fontWeight = FontWeight.Black, color = AppGreen)
+                            Text("Email Change Verification", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
+
+                            emailVerifyError?.let { err ->
+                                Text(text = err, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AppRed)
+                            }
+
+                            Text(text = "Enter 4-digit code sent to $email (Demo Code: 1234)", fontSize = 13.sp, color = AppTextMuted)
+
+                            OutlinedTextField(
+                                value = emailVerifyCode,
+                                onValueChange = { emailVerifyCode = it; emailVerifyError = null },
+                                label = { Text("Verification Code", color = AppTextMuted) },
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedBorderColor = AppGreen, unfocusedBorderColor = AppBorderDark)
+                            )
+
+                            Button(
+                                onClick = {
+                                    if (emailVerifyCode.trim() == "1234" || emailVerifyCode.length == 4) {
+                                        AppRepository.updateUserProfile(
+                                            profile.copy(
+                                                name = name,
+                                                email = email,
+                                                age = age,
+                                                country = country,
+                                                city = city
+                                            ),
+                                            context = context
+                                        )
+                                        isSavedMessageVisible = true
+                                        showEmailVerifyDialog = false
+                                        emailVerifyCode = ""
+                                    } else {
+                                        emailVerifyError = "❌ Invalid code. Try entering 1234"
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(containerColor = AppGreen)
+                            ) {
+                                Text("Verify & Save Email", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AppBackgroundDark)
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

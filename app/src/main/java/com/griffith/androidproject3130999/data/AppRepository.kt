@@ -218,7 +218,6 @@ object AppRepository {
             )
         }
 
-        //Restrict default 5 demo cars only to admin accounts
         val isExoticHuntStaff = cleanEmail.endsWith("@exotichunt.com", ignoreCase = true)
         spots = if (restoredSpots.isNotEmpty()){
             if (isExoticHuntStaff) restoredSpots + SampleData.latestCaptures else restoredSpots
@@ -307,12 +306,13 @@ object AppRepository {
         isLoggedIn = false
         // Reset active daily task progress to 0/3 while keeping lifetime total tasks count
         tasks = tasks.map { it.copy(isCompleted = false) }
-        shakeFeedbackMessage = "🔒 Simulated 14 day inactivity timeout. Session expired!"
+        shakeFeedbackMessage = "Simulated 14 day inactivity timeout. Session expired!"
     }
 
-    // Sign in existing user account with account validation
-    fun loginUser(email: String, name: String = "Hunter", context: Context? = null): Boolean {
+    // Sign in existing user account with email and name validation
+    fun loginUser(email: String, name: String, context: Context? = null): Boolean {
         val cleanEmail = email.trim().lowercase()
+        val cleanName = name.trim()
         val prefs = context?.getSharedPreferences("ExoticHuntPrefs", Context.MODE_PRIVATE)
 
         val isRegistered = prefs?.getBoolean("user_reg_${cleanEmail}", false) ?: false
@@ -322,7 +322,12 @@ object AppRepository {
             shakeFeedbackMessage = "❌ No account found for $cleanEmail. Please register first!"
 
             return false
+        }
 
+        val savedName = prefs?.getString("user_acc_${cleanEmail}_name", cleanName) ?: cleanName
+        if (!savedName.equals(cleanName, ignoreCase = true) && !isDefaultUser) {
+            shakeFeedbackMessage = "❌ Incorrect name for this email address. Please check your credentials!"
+            return false
         }
 
         isLoggedIn = true
@@ -337,8 +342,16 @@ object AppRepository {
     }
 
     // Register a new user account with isolated user data
-    fun registerUser(name: String, email: String, age: Int, country: String, city: String, context: Context? = null) {
+    fun registerUser(name: String, email: String, age: Int, country: String, city: String, context: Context? = null): Boolean {
         val cleanEmail = email.trim().lowercase()
+        val prefs = context?.getSharedPreferences("ExoticHuntPrefs", Context.MODE_PRIVATE)
+        val isRegistered = prefs?.getBoolean("user_reg_${cleanEmail}", false) ?: false
+
+        if (isRegistered && cleanEmail != "alex.bimbim@exotichunt.com") {
+            shakeFeedbackMessage = "❌ An account with this email already exists. Please sign in instead!"
+            return false
+        }
+
         isLoggedIn = true
         val isExoticHuntStaff = cleanEmail.endsWith("@exotichunt.com", ignoreCase = true)
 
@@ -348,48 +361,50 @@ object AppRepository {
             age = age,
             country = country,
             city = city,
-            streakCount = 1,
+            streakCount = 0,
             totalSpots = 0,
             tasksCompleted = 0
 
         )
 
-        // Initialize fresh task checklist states for new registered user
+        // New incompleted tasks for new registered user
         tasks = SampleData.sampleTasks.map { task -> task.copy(isCompleted = false) }
 
-        // External users start with an empty album; @exotichunt.com accounts get the 5 demo cars
+        //External users start with an empty album; @exotichunt.com (admin) accounts get the 5 demo cars
         spots = if (isExoticHuntStaff) SampleData.latestCaptures else emptyList()
 
         context?.let {
-            val prefs = it.getSharedPreferences("ExoticHuntPrefs", Context.MODE_PRIVATE)
-            prefs.edit()
-                .putBoolean("user_reg_${cleanEmail}", true)
-                .putString("user_acc_${cleanEmail}_name", name)
-                .putString("user_acc_${cleanEmail}_email", email)
-                .putInt("user_acc_${cleanEmail}_age", age)
-                .putString("user_acc_${cleanEmail}_country", country)
-                .putString("user_acc_${cleanEmail}_city", city)
-                .putInt("user_acc_${cleanEmail}_tasks_completed", 0)
-                .apply()
+            prefs?.edit()
+                ?.putBoolean("user_reg_${cleanEmail}", true)
+                ?.putString("user_acc_${cleanEmail}_name", name)
+                ?.putString("user_acc_${cleanEmail}_email", email)
+                ?.putInt("user_acc_${cleanEmail}_age", age)
+                ?.putString("user_acc_${cleanEmail}_country", country)
+                ?.putString("user_acc_${cleanEmail}_city", city)
+                ?.putInt("user_acc_${cleanEmail}_tasks_completed", 0)
+                ?.apply()
 
             persistUserProfile(it)
             persistTaskState(it)
+            persistSpots(it)
         }
 
         shakeFeedbackMessage = "✓ Account registered successfully for $name!"
+        return true
     }
 
     // Sign out user account
     fun logoutUser(context: Context? = null) {
         isLoggedIn = false
+        userProfile = SampleData.defaultProfile
         tasks = tasks.map { it.copy(isCompleted = false) }
         context?.let {
             val prefs = it.getSharedPreferences("ExoticHuntPrefs", Context.MODE_PRIVATE)
             prefs.edit().putBoolean("is_logged_in", false).apply()
 
         }
-
     }
+
 
     // Updating light sensor value and weather status
     fun updateLightSensor(lux: Float) {
@@ -417,8 +432,9 @@ object AppRepository {
 
         shakeCount++
 
-        if (spots.isNotEmpty()){
-            val randomSpot = spots.filter { it.id != spotOfTheDay.id }.randomOrNull() ?: spots.random()
+        val pool = (spots + SampleData.latestCaptures).distinctBy { it.id }
+        if (pool.isNotEmpty()) {
+            val randomSpot = pool.filter { it.id != spotOfTheDay.id }.randomOrNull() ?: pool.random()
             spotOfTheDay = randomSpot
             shakeFeedbackMessage = "👋 Shake Motion Detected! Refreshed Spot of the Day & Daily Tasks"
 
@@ -514,12 +530,30 @@ object AppRepository {
         }
     }
 
-    // Update user profile information
+    // Update user profile information and update spotter name across all spots
     fun updateUserProfile(updated: UserProfile, context: Context? = null) {
         if (!isLoggedIn) return
 
+        val oldName = userProfile.name
         userProfile = updated
-        context?.let { persistUserProfile(it) }
+
+        if (oldName != updated.name) {
+            spots = spots.map { spot ->
+                if (spot.spotterName == oldName) {
+                    spot.copy(
+                        spotterName = updated.name,
+                        spotterInitials = if (updated.name.length >= 2) updated.name.substring(0, 2).uppercase() else "AC"
+                    )
+                } else {
+                    spot
+                }
+            }
+        }
+
+        context?.let {
+            persistUserProfile(it)
+            persistSpots(it)
+        }
     }
 
     // Update technical specs for a car spot
@@ -569,15 +603,31 @@ object AppRepository {
 
         spots = listOf(updatedSpot) + spots
         userProfile = userProfile.copy(
-            streakCount = userProfile.streakCount + 1,
             totalSpots = userProfile.totalSpots + 1
         )
 
         context?.let {
             persistSpots(it)
             persistUserProfile(it)
-
+            persistGlobalCommunitySpot(it, updatedSpot)
         }
+    }
+
+    private fun persistGlobalCommunitySpot(context: Context, spot: CarSpot) {
+        val prefs = context.getSharedPreferences("ExoticHuntPrefs", Context.MODE_PRIVATE)
+        val count = prefs.getInt("global_community_spots_count", 0)
+        val editor = prefs.edit()
+        editor.putInt("global_community_spots_count", count + 1)
+        editor.putString("global_spot_${count}_id", spot.id)
+        editor.putString("global_spot_${count}_brand", spot.brand)
+        editor.putString("global_spot_${count}_model", spot.model)
+        editor.putString("global_spot_${count}_rarity", spot.rarity.name)
+        editor.putString("global_spot_${count}_location", spot.location)
+        editor.putString("global_spot_${count}_time", spot.timestamp)
+        editor.putString("global_spot_${count}_weather", spot.weatherDescription)
+        editor.putString("global_spot_${count}_uri", spot.imageUri)
+        editor.putString("global_spot_${count}_spotter", spot.spotterName)
+        editor.apply()
     }
 
     // Update profile avatar image
@@ -592,6 +642,33 @@ object AppRepository {
 
         userProfile = userProfile.copy(avatarUri = permanentUri)
         context?.let { persistUserProfile(it) }
+    }
 
+    // Delete current user account and data permanently
+    fun deleteUserAccount(context: Context? = null) {
+        val cleanEmail = userProfile.email.trim().lowercase()
+        isLoggedIn = false
+        userProfile = SampleData.defaultProfile
+        tasks = tasks.map { it.copy(isCompleted = false) }
+        spots = SampleData.latestCaptures
+
+        context?.let {
+            val prefs = it.getSharedPreferences("ExoticHuntPrefs", Context.MODE_PRIVATE)
+            prefs.edit()
+                .remove("user_reg_${cleanEmail}")
+                .remove("user_acc_${cleanEmail}_name")
+                .remove("user_acc_${cleanEmail}_email")
+                .remove("user_acc_${cleanEmail}_age")
+                .remove("user_acc_${cleanEmail}_country")
+                .remove("user_acc_${cleanEmail}_city")
+                .remove("user_acc_${cleanEmail}_avatar")
+                .remove("user_acc_${cleanEmail}_favorite_car")
+                .remove("user_acc_${cleanEmail}_streak")
+                .remove("user_acc_${cleanEmail}_total_spots")
+                .remove("user_acc_${cleanEmail}_tasks_completed")
+                .putBoolean("is_logged_in", false)
+                .apply()
+        }
+        shakeFeedbackMessage = "🗑️ Account deleted successfully."
     }
 }

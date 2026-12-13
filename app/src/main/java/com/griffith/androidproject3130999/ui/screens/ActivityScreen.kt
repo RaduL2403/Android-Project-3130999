@@ -45,6 +45,7 @@ import com.griffith.androidproject3130999.data.Screen
 import com.griffith.androidproject3130999.ui.components.NoAccountCard
 import com.griffith.androidproject3130999.ui.components.RarityBadge
 import com.griffith.androidproject3130999.ui.components.rarityBorder
+import com.griffith.androidproject3130999.ui.theme.*
 
 // Main Activity feed screen
 
@@ -72,15 +73,15 @@ fun ActivityScreen(modifier: Modifier = Modifier){
         Row(
             modifier = Modifier.fillMaxWidth()
                 .clip(RoundedCornerShape(20.dp))
-                .background(Color.White)
-                .border(1.dp, Color(0xFFE0F2FE), RoundedCornerShape(20.dp))
+                .background(AppCardBg)
+                .border(1.dp, AppBorderLight, RoundedCornerShape(20.dp))
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier.size(48.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xFFE0F2FE)),
+                    .background(AppBorderLight),
                 contentAlignment = Alignment.Center
 
             ) {
@@ -92,12 +93,12 @@ fun ActivityScreen(modifier: Modifier = Modifier){
                     text = weather.dateString,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1E293B)
+                    color = AppCardDark
                 )
                 Text(
                     text = "${weather.condition} · ${weather.tempC}°C · ${weather.description}",
                     fontSize = 13.sp,
-                    color = Color(0xFF64748B)
+                    color = AppTextSubtle
                 )
             }
 
@@ -108,14 +109,15 @@ fun ActivityScreen(modifier: Modifier = Modifier){
         Column(
             modifier = Modifier.fillMaxWidth()
                 .clip(RoundedCornerShape(20.dp))
-                .background(Color(0xFF1E293B))
+                .background(AppCardDark)
                 .padding(16.dp)
         ){
             Text(
                 text= "LIVE SENSOR",
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Black,
-                color = Color(0xFF00E676) )
+                color = AppGreen
+            )
 
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -129,17 +131,18 @@ fun ActivityScreen(modifier: Modifier = Modifier){
                         text= "💡 Light: ${AppRepository.currentLux.toInt()} lx | 🌡️ ${AppRepository.weather.tempC}°C",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White )
+                        color = Color.White
+                    )
                     Text(
                         text = if(AppRepository.isNightMode) "🌙 Night Spotting Mode" else "☀️ Daytime Spotting Mode",
                         fontSize = 12.sp,
-                        color = if(AppRepository.isNightMode) Color(0xFF90CAF9) else Color(0xFFFFB74D) )
-
+                        color = if (AppRepository.isNightMode) AppNightBlue else AppDayOrange
+                    )
                 }
 
                 Box(
                     modifier = Modifier.clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF00E676))
+                        .background(AppGreen)
                         .clickable { AppRepository.onPhoneShakeDetected() }
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
@@ -147,7 +150,7 @@ fun ActivityScreen(modifier: Modifier = Modifier){
                         text = "👋 Shake (${AppRepository.shakeCount})",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF000000)
+                        color = Color.Black
                     )
                 }
 
@@ -159,8 +162,8 @@ fun ActivityScreen(modifier: Modifier = Modifier){
             Box(
                 modifier = Modifier.fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Color(0xFF1E293B))
-                    .border(1.dp, Color(0xFF00E676), RoundedCornerShape(16.dp))
+                    .background(AppCardDark)
+                    .border(1.dp, AppGreen, RoundedCornerShape(16.dp))
                     .clickable { AppRepository.dismissShakeFeedback() }
                     .padding(14.dp)
 
@@ -169,7 +172,7 @@ fun ActivityScreen(modifier: Modifier = Modifier){
                     text = feedback,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF00E676)
+                    color = AppGreen
                 )
             }
         }
@@ -196,21 +199,22 @@ fun ActivityScreen(modifier: Modifier = Modifier){
         Column(
             modifier = Modifier.fillMaxWidth()
                 .clip(RoundedCornerShape(24.dp))
-                .background(Color(0xFF1E293B))
+                .background(AppCardDark)
                 .rarityBorder(spot.rarity)
                 .clickable { AppRepository.openSpotDetail(spot) }
         ) {
-            Box( modifier = Modifier.fillMaxWidth().height(220.dp).background(Color(0xFF0F172A)),
-                contentAlignment = Alignment.Center){
-
-                if(spotBitmap != null){
+            Box(
+                modifier = Modifier.fillMaxWidth().height(220.dp).background(AppBackgroundDark),
+                contentAlignment = Alignment.Center
+            ) {
+                if (spotBitmap != null) {
                     Image(
                         bitmap = spotBitmap,
                         contentDescription = spot.model,
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
                     )
-                } else if (spot.imageResId !=null) {
+                } else if (spot.imageResId != null) {
                     Image(
                         painter = painterResource(id = spot.imageResId),
                         contentDescription = spot.model,
@@ -259,7 +263,7 @@ fun ActivityScreen(modifier: Modifier = Modifier){
                     text = spot.brand.uppercase(),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Black,
-                    color = Color(0xFF00E676)
+                    color = AppGreen
                 )
                 Text(
                     text = spot.model,
@@ -281,14 +285,14 @@ fun ActivityScreen(modifier: Modifier = Modifier){
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(24.dp))
-                .background(Color.White)
+                .background(AppCardBg)
                 .padding(20.dp)
         ) {
             Text(
                 text = "TODAY'S TASK",
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF64748B)
+                color = AppTextSubtle
             )
 
             Row(
@@ -300,7 +304,7 @@ fun ActivityScreen(modifier: Modifier = Modifier){
                     text = "Find these cars in the rain",
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF0F172A)
+                    color = AppCardDark
                 )
 
                 //progress wheel indicator
@@ -312,16 +316,16 @@ fun ActivityScreen(modifier: Modifier = Modifier){
                     CircularProgressIndicator(
                         progress = { if (totalCount > 0) completedCount.toFloat() / totalCount else 0f },
                         modifier = Modifier.fillMaxSize(),
-                        color = Color(0xFF2962FF),
-                        trackColor = Color(0xFFE2E8F0),
+                        color = AppBlue,
+                        trackColor = AppBorderLight,
                         strokeWidth = 4.dp
                     )
                     Text(
                         text = "$completedCount/$totalCount",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF0F172A) )
-
+                        color = AppCardDark
+                    )
                 }
 
             }
@@ -349,7 +353,7 @@ fun ActivityScreen(modifier: Modifier = Modifier){
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(24.dp))
-                .background(Color.White)
+                .background(AppCardBg)
                 .padding(20.dp)
         ) {
             Row(
@@ -362,13 +366,13 @@ fun ActivityScreen(modifier: Modifier = Modifier){
                         text = "MY COLLECTION",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF64748B)
+                        color = AppTextSubtle
                     )
                     Text(
                         text = "Latest captures",
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF0F172A)
+                        color = AppCardDark
                     )
                 }
 
@@ -376,7 +380,7 @@ fun ActivityScreen(modifier: Modifier = Modifier){
                     text = "View all >",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF2962FF),
+                    color = AppBlue,
                     modifier = Modifier.clickable { AppRepository.navigateTo(Screen.ALBUM) }
                 )
             }
@@ -409,7 +413,7 @@ private fun TaskItemRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xFFF8FAFC))
+            .background(AppGreyLight)
             .clickable { onToggle() }
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -420,7 +424,7 @@ private fun TaskItemRow(
                 modifier = Modifier
                     .size(42.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFFE2E8F0)),
+                    .background(AppBorderLight),
                 contentAlignment = Alignment.Center
             ) {
                 Text(text = "🏎️", fontSize = 20.sp)
@@ -433,12 +437,12 @@ private fun TaskItemRow(
                     text = task.title,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF0F172A)
+                    color = AppCardDark
                 )
                 Text(
                     text = task.description,
                     fontSize = 12.sp,
-                    color = Color(0xFF64748B)
+                    color = AppTextSubtle
                 )
             }
         }
@@ -447,8 +451,8 @@ private fun TaskItemRow(
             checked = task.isCompleted,
             onCheckedChange = { onToggle() },
             colors = CheckboxDefaults.colors(
-                checkedColor = Color(0xFF2962FF),
-                uncheckedColor = Color(0xFFCBD5E1)
+                checkedColor = AppBlue,
+                uncheckedColor = AppBorderMuted
             )
         )
     }
@@ -477,7 +481,7 @@ private fun CaptureRowItem(
     Row(
         modifier = Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xFFF8FAFC))
+            .background(AppGreyLight)
             .clickable { onClick() }
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -488,7 +492,7 @@ private fun CaptureRowItem(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFF1E293B)),
+                    .background(AppCardDark),
                 contentAlignment = Alignment.Center
             ) {
                 if(itemBitmap != null) {
@@ -520,12 +524,12 @@ private fun CaptureRowItem(
                     text = spot.brand,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF0F172A)
+                    color = AppCardDark
                 )
                 Text(
                     text = spot.model,
                     fontSize = 13.sp,
-                    color = Color(0xFF64748B)
+                    color = AppTextSubtle
                 )
 
 
@@ -535,8 +539,7 @@ private fun CaptureRowItem(
         Row(verticalAlignment = Alignment.CenterVertically) {
             RarityBadge(rarity = spot.rarity)
             Spacer(modifier = Modifier.width(8.dp))
-            Text(text = "›", fontSize = 20.sp, color = Color(0xFF94A3B8))
-
+            Text(text = "›", fontSize = 20.sp, color = AppTextMuted)
         }
     }
 }

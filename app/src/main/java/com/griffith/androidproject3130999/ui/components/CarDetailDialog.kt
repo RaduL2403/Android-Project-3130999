@@ -49,6 +49,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.griffith.androidproject3130999.data.AppRepository
 import com.griffith.androidproject3130999.data.CarSpot
 import com.griffith.androidproject3130999.data.Screen
+import com.griffith.androidproject3130999.ui.theme.*
 
 // Modal detail popup dialog displaying full car spot metadata and editable specs
 @Composable
@@ -85,8 +86,8 @@ fun CarDetailDialog(
             modifier = Modifier
                 .fillMaxWidth(0.92f)
                 .clip(RoundedCornerShape(24.dp))
-                .border(1.dp, Color(0xFF334155), RoundedCornerShape(24.dp)),
-            color = Color(0xFF0F172A)
+                .border(1.dp, AppBorderDark, RoundedCornerShape(24.dp)),
+            color = AppBackgroundDark
         ) {
             Column(
                 modifier = Modifier
@@ -104,7 +105,7 @@ fun CarDetailDialog(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFF1E293B))
+                            .background(AppCardDark)
                             .clickable { onDismiss() }
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
@@ -134,7 +135,7 @@ fun CarDetailDialog(
                         .fillMaxWidth()
                         .height(160.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Color(0xFF1E293B)),
+                        .background(AppCardDark),
                     contentAlignment = Alignment.Center
                 ) {
                     if(detailBitmap != null){
@@ -172,7 +173,7 @@ fun CarDetailDialog(
                     text = spot.brand.uppercase(),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Black,
-                    color = Color(0xFF00E676)
+                    color = AppGreen
                 )
                 Text(
                     text = "${spot.model} ${spot.trim}",
@@ -187,17 +188,17 @@ fun CarDetailDialog(
                 Text(
                     text = "📍 ${spot.location} · ${spot.timestamp}",
                     fontSize = 13.sp,
-                    color = Color(0xFF94A3B8)
+                    color = AppTextMuted
                 )
                 Text(
                     text = "🌤️ Weather: ${spot.weatherDescription}",
                     fontSize = 13.sp,
-                    color = Color(0xFF94A3B8)
+                    color = AppTextMuted
                 )
                 Text(
                     text = "👤 Spotted by: ${spot.spotterName}",
                     fontSize = 13.sp,
-                    color = Color(0xFF94A3B8)
+                    color = AppTextMuted
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -214,7 +215,7 @@ fun CarDetailDialog(
                         text = "SPECIFICATIONS",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF64748B)
+                        color = AppTextSubtle
                     )
 
                     if(isLoggedIn) {
@@ -222,7 +223,7 @@ fun CarDetailDialog(
                             text = if (isEditing) "Done" else "✏️ Edit",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF00E676),
+                            color = AppGreen,
                             modifier = Modifier.clickable {isEditing = !isEditing}
 
                         )
@@ -230,7 +231,7 @@ fun CarDetailDialog(
                         Text(
                             text = "🔒 Sign in to edit",
                             fontSize = 11.sp,
-                            color = Color(0xFF64748B)
+                            color = AppTextSubtle
 
                         )
 
@@ -245,38 +246,38 @@ fun CarDetailDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .background(Color(0xFF1E293B))
+                            .background(AppCardDark)
                             .padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Engine", fontSize = 12.sp, color = Color(0xFF94A3B8))
+                            Text("Engine", fontSize = 12.sp, color = AppTextMuted)
                             Text(engine, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Body", fontSize = 12.sp, color = Color(0xFF94A3B8))
+                            Text("Body", fontSize = 12.sp, color = AppTextMuted)
                             Text(body, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Power", fontSize = 12.sp, color = Color(0xFF94A3B8))
+                            Text("Power", fontSize = 12.sp, color = AppTextMuted)
                             Text(horsepower, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
                         }
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text("Spotter Note:", fontSize = 11.sp, color = Color(0xFF94A3B8))
-                        Text(note, fontSize = 12.sp, color = Color(0xFFCBD5E1))
+                        Text("Spotter Note:", fontSize = 11.sp, color = AppTextMuted)
+                        Text(note, fontSize = 12.sp, color = AppBorderMuted)
                     }
                 } else {
                     // Editable Text Fields (Appears ONLY when user taps '✏️ Edit')
                     OutlinedTextField(
                         value = engine,
                         onValueChange = { engine = it },
-                        label = { Text("Engine Type", color = Color(0xFF94A3B8)) },
+                        label = { Text("Engine Type", color = AppTextMuted) },
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = Color.White,
                             unfocusedTextColor = Color.White,
-                            focusedBorderColor = Color(0xFF00E676),
-                            unfocusedBorderColor = Color(0xFF334155)
+                            focusedBorderColor = AppGreen,
+                            unfocusedBorderColor = AppBorderDark
                         )
                     )
 
@@ -286,25 +287,25 @@ fun CarDetailDialog(
                         OutlinedTextField(
                             value = body,
                             onValueChange = { body = it },
-                            label = { Text("Body Type", color = Color(0xFF94A3B8)) },
+                            label = { Text("Body Type", color = AppTextMuted) },
                             modifier = Modifier.weight(1f),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedTextColor = Color.White,
                                 unfocusedTextColor = Color.White,
-                                focusedBorderColor = Color(0xFF00E676),
-                                unfocusedBorderColor = Color(0xFF334155)
+                                focusedBorderColor = AppGreen,
+                                unfocusedBorderColor = AppBorderDark
                             )
                         )
                         OutlinedTextField(
                             value = horsepower,
                             onValueChange = { horsepower = it },
-                            label = { Text("Power", color = Color(0xFF94A3B8)) },
+                            label = { Text("Power", color = AppTextMuted) },
                             modifier = Modifier.weight(1f),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedTextColor = Color.White,
                                 unfocusedTextColor = Color.White,
-                                focusedBorderColor = Color(0xFF00E676),
-                                unfocusedBorderColor = Color(0xFF334155)
+                                focusedBorderColor = AppGreen,
+                                unfocusedBorderColor = AppBorderDark
                             )
                         )
                     }
@@ -314,13 +315,13 @@ fun CarDetailDialog(
                     OutlinedTextField(
                         value = note,
                         onValueChange = { note = it },
-                        label = { Text("Spotter Note", color = Color(0xFF94A3B8)) },
+                        label = { Text("Spotter Note", color = AppTextMuted) },
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = Color.White,
                             unfocusedTextColor = Color.White,
-                            focusedBorderColor = Color(0xFF00E676),
-                            unfocusedBorderColor = Color(0xFF334155)
+                            focusedBorderColor = AppGreen,
+                            unfocusedBorderColor = AppBorderDark
                         )
                     )
                 }
@@ -340,7 +341,7 @@ fun CarDetailDialog(
                             onDismiss()
                         },
                         modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E293B)),
+                        colors = ButtonDefaults.buttonColors(containerColor = AppCardDark),
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Text("🗺️ Show on Map", fontSize = 12.sp, color = Color.White)
@@ -362,7 +363,7 @@ fun CarDetailDialog(
                             }
                         },
                         modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E293B)),
+                        colors = ButtonDefaults.buttonColors(containerColor = AppCardDark),
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Text("📤 Share", fontSize = 12.sp, color = Color.White)
@@ -387,7 +388,7 @@ fun CarDetailDialog(
 
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E676)),
+                        colors = ButtonDefaults.buttonColors(containerColor = AppGreen),
                         shape = RoundedCornerShape(12.dp)
 
                     ) {
@@ -395,7 +396,7 @@ fun CarDetailDialog(
                             text = "Save Details",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF0F172A)
+                            color = AppBackgroundDark
 
                         )
                     }
@@ -411,7 +412,7 @@ fun CarDetailDialog(
                             text = "🗑️ Delete Catch",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFFEF4444),
+                            color = AppRed,
                             modifier = Modifier
                                 .clickable {
                                     AppRepository.deleteSpot(spot.id, context = context)

@@ -22,43 +22,48 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.griffith.androidproject3130999.data.AppRepository
+import com.griffith.androidproject3130999.data.Screen
+import com.griffith.androidproject3130999.ui.theme.*
 
-//card component displayed when no account is connected
-
+// card component displayed when no account is connected
 @Composable
 fun NoAccountCard(
     featureName: String = "this feature",
-    modifier: Modifier = Modifier) {
-    Column( modifier = modifier
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
-            .background(Color.White)
-            .border(1.dp, Color(0xFFE5E7EB), RoundedCornerShape(20.dp))
+            .background(AppCardBg)
+            .border(1.dp, AppBorderLight, RoundedCornerShape(20.dp))
             .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally){
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
         Text(text = "🔒", fontSize = 36.sp)
         Spacer(modifier = Modifier.height(12.dp))
 
         Text(
-            text ="No Account Connected",
+            text = "No Account Connected",
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
-            color = Color(0xFF111827)
+            color = AppTextDark
         )
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
             text = "Connect your account to unlock $featureName, save exotic car spots, track your streak, and customize your collection.",
             fontSize = 13.sp,
-            color = Color(0xFF6B7280),
+            color = AppTextMuted,
             textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(18.dp))
 
         Button(
-            onClick = {AppRepository.toggleAuth() },
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2962FF)),
-            shape = RoundedCornerShape(12.dp)){
+            onClick = { AppRepository.navigateTo(Screen.PROFILE) },
+            colors = ButtonDefaults.buttonColors(containerColor = AppBlue),
+            shape = RoundedCornerShape(12.dp)
+        ) {
             Text(
                 text = "Connect Account / Sign In",
                 fontSize = 14.sp,

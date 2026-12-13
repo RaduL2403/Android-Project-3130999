@@ -73,6 +73,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import com.griffith.androidproject3130999.data.AppRepository
 import com.griffith.androidproject3130999.data.CarRarity
+import com.griffith.androidproject3130999.ui.theme.*
 import com.griffith.androidproject3130999.data.CarSpot
 import com.griffith.androidproject3130999.sensors.SensorHelper
 import com.griffith.androidproject3130999.service.MusicService
@@ -237,7 +238,7 @@ fun MainScaffold(){
             )
         }) {innerPadding ->
         Box(modifier = Modifier.fillMaxSize()
-                .background(Color(0xFFF5FCFF))
+                .background(AppBgLight)
                 .padding(innerPadding),
             contentAlignment = Alignment.Center){
 

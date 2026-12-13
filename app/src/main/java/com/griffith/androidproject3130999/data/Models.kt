@@ -4,6 +4,7 @@
 package com.griffith.androidproject3130999.data
 
 import androidx.compose.ui.graphics.Color
+import com.griffith.androidproject3130999.ui.theme.*
 
 // Badges and border colors for each car tier
 enum class CarRarity(
@@ -11,11 +12,11 @@ enum class CarRarity(
     val color: Color,
     val borderColor: Color
 ) {
-    SUPERCAR("SUPERCAR", Color(0xFFFF9800), Color(0xFFFFB74D)),
-    HYPERCAR("HYPERCAR", Color(0xFFF44336), Color(0xFFE57373)),
-    TRACK_EDITION("TRACK EDITION", Color(0xFF9C27B0), Color(0xFFBA68C8)),
-    EXOTIC("EXOTIC", Color(0xFF00E676), Color(0xFF69F0AE)),
-    COMMON("COMMON", Color(0xFF6F7EDE), Color(0xFF03A9F4))
+    SUPERCAR("SUPERCAR", SupercarOrange, SupercarBorder),
+    HYPERCAR("HYPERCAR", HypercarRed, HypercarBorder),
+    TRACK_EDITION("TRACK EDITION", TrackPurple, TrackBorder),
+    EXOTIC("EXOTIC", ExoticGreen, ExoticBorder),
+    COMMON("COMMON", CommonBlue, CommonBorder)
 }
 
 // ambient conditions at the time of a car spot
