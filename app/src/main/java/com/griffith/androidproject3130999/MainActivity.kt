@@ -88,6 +88,8 @@ import com.griffith.androidproject3130999.ui.screens.ProfileScreen
 import com.griffith.androidproject3130999.ui.theme.AndroidProject3130999Theme
 import java.io.File
 import java.io.FileOutputStream
+import android.Manifest
+import android.widget.Toast
 
 
 class MainActivity : ComponentActivity() {
@@ -170,6 +172,7 @@ fun MainScaffold(){
             fos.flush()
             fos.close()
             Uri.fromFile(imageFile).toString()
+
         } catch (_: Exception) {
             null
         }
@@ -230,6 +233,42 @@ fun MainScaffold(){
 
     }
 
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted){
+            try {
+                val cameraIntent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
+                takePictureLauncher.launch(cameraIntent)
+
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(
+                    context,
+                    "No camera app found. Check emulator camera settings.",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        } else {
+            Toast.makeText(context, "Camera permission is required", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun launchSystemCamera(){
+        try {
+            val cameraIntent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
+            takePictureLauncher.launch(cameraIntent)
+        } catch (_: SecurityException) {
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(
+                context,
+                "No camera app found. Check emulator camera settings.",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+
     Scaffold( topBar = {HeaderBar() },
         bottomBar ={
             BottomNavBar(
@@ -237,9 +276,7 @@ fun MainScaffold(){
                 onScreenSelected = { AppRepository.navigateTo(it) }
             )
         }) {innerPadding ->
-        Box(modifier = Modifier.fillMaxSize()
-                .background(AppBgLight)
-                .padding(innerPadding),
+        Box(modifier = Modifier.fillMaxSize().background(AppBgLight).padding(innerPadding),
             contentAlignment = Alignment.Center){
 
             when ( currentScreen) {
@@ -247,21 +284,7 @@ fun MainScaffold(){
                 Screen.MAP -> MapScreen()
                 Screen.CAMERA -> CameraScreen(
                     onTriggerCameraIntent = {
-                        try {
-                            val cameraIntent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
-                            takePictureLauncher.launch(cameraIntent)
-
-                        } catch (_: Exception){
-                            try {
-                                val cameraIntent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
-                                context.startActivity(cameraIntent)
-
-                            } catch (_: Exception) {
-
-                            }
-
-
-                        }
+                        launchSystemCamera()
                     },
                     onTriggerGalleryIntent = {
                         try {
@@ -274,8 +297,8 @@ fun MainScaffold(){
                 Screen.PROFILE -> ProfileScreen(
                     onPickAvatar = { pickProfileAvatarLauncher.launch("image/*") }
                 )
-
             }
+
 
             // Global Car Detail Popup Modal
             AppRepository.activeDetailSpot?.let { activeSpot ->
