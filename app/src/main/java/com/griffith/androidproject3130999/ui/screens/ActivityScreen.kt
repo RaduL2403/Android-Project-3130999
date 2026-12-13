@@ -57,6 +57,7 @@ fun ActivityScreen(modifier: Modifier = Modifier){
     val tasks = AppRepository.tasks
     val captures = AppRepository.spots.take(3)
     val isLoggedIn = AppRepository.isLoggedIn
+    val context = LocalContext.current
 
     val completedCount = tasks.count { it.isCompleted }
     val totalCount = tasks.size
@@ -143,7 +144,7 @@ fun ActivityScreen(modifier: Modifier = Modifier){
                 Box(
                     modifier = Modifier.clip(RoundedCornerShape(12.dp))
                         .background(AppGreen)
-                        .clickable { AppRepository.onPhoneShakeDetected() }
+                        .clickable { AppRepository.onPhoneShakeDetected(context = context) }
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
                     Text(
@@ -179,7 +180,6 @@ fun ActivityScreen(modifier: Modifier = Modifier){
 
 
         //Spot of the Day Hero Card
-        val context = LocalContext.current
         val spotBitmap = remember(spot.imageUri){
             if (!spot.imageUri.isNullOrEmpty()) {
                 try{
@@ -465,6 +465,7 @@ private fun CaptureRowItem(
     onClick: () -> Unit
 ) {
     val context = LocalContext.current
+
     val itemBitmap = remember(spot.imageUri ){
         if (!spot.imageUri.isNullOrEmpty()) {
             try {

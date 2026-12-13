@@ -1,4 +1,5 @@
 //Radu Lupu 3130999
+
 package com.griffith.androidproject3130999.db.dao
 
 import androidx.room.Dao
@@ -25,6 +26,10 @@ interface TaskDao {
     // Update the completion status of a daily task
     @Update
     suspend fun updateTask(task: TaskEntity)
+
+    //Remove all daily tasks belonging to a user
+    @Query("DELETE FROM daily_tasks WHERE userId = :userId")
+    suspend fun deleteTasksForUser(userId: String)
 
 
 }

@@ -36,5 +36,9 @@ interface CarSpotDao{
     @Query("DELETE FROM car_spots WHERE id = :spotId")
     suspend fun deleteSpot(spotId: String)
 
+    //To remove all car spots belonging to a user
+    @Query("DELETE FROM car_spots WHERE userId = :userId")
+    suspend fun deleteSpotsForUser(userId: String)
+
 
 }

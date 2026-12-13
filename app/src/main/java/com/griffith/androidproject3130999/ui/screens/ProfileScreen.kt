@@ -34,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.griffith.androidproject3130999.data.AppRepository
 import com.griffith.androidproject3130999.ui.theme.*
+import kotlinx.coroutines.launch
 
 
 // Profile Screen
@@ -56,6 +58,8 @@ import com.griffith.androidproject3130999.ui.theme.*
 @Composable
 fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier ) {
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    var isAuthLoading by remember { mutableStateOf(false) }
     val isLoggedIn = AppRepository.isLoggedIn
     val profile = AppRepository.userProfile
     val spots = AppRepository.spots
@@ -203,12 +207,17 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         Button(
+                                            enabled = !isAuthLoading,
                                             onClick = {
-                                                val success = AppRepository.loginUser(authEmailInput, authNameInput, context = context)
-                                                if(success){
-                                                    showAuthDialog = false
-                                                } else{
-                                                    authErrorMsg = AppRepository.shakeFeedbackMessage ?: "❌ Sign in failed."
+                                                coroutineScope.launch {
+                                                    isAuthLoading = true
+                                                    val success = AppRepository.loginUser(authEmailInput, authNameInput, context = context)
+                                                    isAuthLoading = false
+                                                    if(success){
+                                                        showAuthDialog = false
+                                                    } else{
+                                                        authErrorMsg = AppRepository.shakeFeedbackMessage ?: "❌ Sign in failed."
+                                                    }
                                                 }
                                             },
                                             modifier = Modifier.weight(1f),
@@ -219,11 +228,16 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                                         }
 
                                         Button(
+                                            enabled = !isAuthLoading,
                                             onClick = {
                                                 if (authEmailInput.trim().endsWith("@exotichunt.com", ignoreCase = true)) {
-                                                    val success = AppRepository.registerUser(authNameInput, authEmailInput, 24, "Ireland", "Dublin", context = context)
-                                                    if (success) showAuthDialog = false
-                                                    else authErrorMsg = AppRepository.shakeFeedbackMessage ?: "❌ Registration failed."
+                                                    coroutineScope.launch {
+                                                        isAuthLoading = true
+                                                        val success = AppRepository.registerUser(authNameInput, authEmailInput, 24, "Ireland", "Dublin", context = context)
+                                                        isAuthLoading = false
+                                                        if (success) showAuthDialog = false
+                                                        else authErrorMsg = AppRepository.shakeFeedbackMessage ?: "❌ Registration failed."
+                                                    }
                                                 } else {
                                                     showVerificationStep = true
                                                     authErrorMsg = null
@@ -252,15 +266,20 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                                     )
 
                                     Button(
+                                        enabled = !isAuthLoading,
                                         onClick = {
                                             if (verificationCodeInput.trim() == "1234" || verificationCodeInput.length == 4){
-                                                val success = AppRepository.registerUser(authNameInput, authEmailInput, 24, "Ireland", "Dublin", context = context)
-                                                if (success) {
-                                                    showAuthDialog = false
-                                                    showVerificationStep = false
-                                                } else {
-                                                    authErrorMsg = AppRepository.shakeFeedbackMessage ?: "❌ Registration failed."
-                                                    showVerificationStep = false
+                                                coroutineScope.launch {
+                                                    isAuthLoading = true
+                                                    val success = AppRepository.registerUser(authNameInput, authEmailInput, 24, "Ireland", "Dublin", context = context)
+                                                    isAuthLoading = false
+                                                    if (success) {
+                                                        showAuthDialog = false
+                                                        showVerificationStep = false
+                                                    } else {
+                                                        authErrorMsg = AppRepository.shakeFeedbackMessage ?: "❌ Registration failed."
+                                                        showVerificationStep = false
+                                                    }
                                                 }
                                             } else {
                                                 authErrorMsg = "❌ Invalid verification code. Try entering 1234"
