@@ -104,13 +104,16 @@ object AppRepository {
         if (lastActiveTime == -1L){
             // First time running the app, the user starts disconnected
             isLoggedIn = false
+            tasks = tasks.map { it.copy(isCompleted = false) }
 
-        } else if(currentTime-lastActiveTime > FOURTEEN_DAYS_MS){
-            //Inactive for more than 14 days will disconnect the user from their account
+        } else if (currentTime - lastActiveTime > FOURTEEN_DAYS_MS) {
+            //Inactive for more than 14 days will disconnect the user and reset all tasks
             isLoggedIn = false
-            shakeFeedbackMessage = "🔒 Session expired due to 14 days of inactivity. Please sign in again."
+            tasks = tasks.map { it.copy(isCompleted = false) }
+            shakeFeedbackMessage = "Session expired due to 14 days of inactivity. Please sign in again."
+
         } else {
-            // If the user connects to an account it will stay logged in
+            // Maintain login state if within 14 days
             isLoggedIn = prefs.getBoolean("is_logged_in", false)
 
             if (isLoggedIn){
@@ -169,7 +172,7 @@ object AppRepository {
 
         // Restore task completion progress for active user
         tasks = tasks.map { task ->
-            val isComp = prefs.getBoolean("task_comp_${cleanEmail}_${task.id}", false)
+            val isComp = if (isLoggedIn) prefs.getBoolean("task_comp_${cleanEmail}_${task.id}", false) else false
             task.copy(isCompleted = isComp)
 
         }
@@ -215,10 +218,12 @@ object AppRepository {
             )
         }
 
+        //Restrict default 5 demo cars only to admin accounts
+        val isExoticHuntStaff = cleanEmail.endsWith("@exotichunt.com", ignoreCase = true)
         spots = if (restoredSpots.isNotEmpty()){
-            restoredSpots + SampleData.latestCaptures
+            if (isExoticHuntStaff) restoredSpots + SampleData.latestCaptures else restoredSpots
         } else {
-            SampleData.latestCaptures
+            if (isExoticHuntStaff) SampleData.latestCaptures else emptyList()
         }
     }
 
@@ -300,6 +305,8 @@ object AppRepository {
         prefs.edit().putLong("last_active_time", fifteenDaysAgo).putBoolean("is_logged_in", false).apply()
 
         isLoggedIn = false
+        // Reset active daily task progress to 0/3 while keeping lifetime total tasks count
+        tasks = tasks.map { it.copy(isCompleted = false) }
         shakeFeedbackMessage = "🔒 Simulated 14 day inactivity timeout. Session expired!"
     }
 
@@ -333,6 +340,8 @@ object AppRepository {
     fun registerUser(name: String, email: String, age: Int, country: String, city: String, context: Context? = null) {
         val cleanEmail = email.trim().lowercase()
         isLoggedIn = true
+        val isExoticHuntStaff = cleanEmail.endsWith("@exotichunt.com", ignoreCase = true)
+
         userProfile = UserProfile(
             name = name,
             email = email,
@@ -348,8 +357,8 @@ object AppRepository {
         // Initialize fresh task checklist states for new registered user
         tasks = SampleData.sampleTasks.map { task -> task.copy(isCompleted = false) }
 
-        // Start with clean personal spots for new user
-        spots = SampleData.latestCaptures
+        // External users start with an empty album; @exotichunt.com accounts get the 5 demo cars
+        spots = if (isExoticHuntStaff) SampleData.latestCaptures else emptyList()
 
         context?.let {
             val prefs = it.getSharedPreferences("ExoticHuntPrefs", Context.MODE_PRIVATE)
@@ -373,6 +382,7 @@ object AppRepository {
     // Sign out user account
     fun logoutUser(context: Context? = null) {
         isLoggedIn = false
+        tasks = tasks.map { it.copy(isCompleted = false) }
         context?.let {
             val prefs = it.getSharedPreferences("ExoticHuntPrefs", Context.MODE_PRIVATE)
             prefs.edit().putBoolean("is_logged_in", false).apply()
@@ -450,6 +460,9 @@ object AppRepository {
     //toggle authentication state
     fun toggleAuth() {
         isLoggedIn = !isLoggedIn
+        if (!isLoggedIn) {
+            tasks = tasks.map { it.copy(isCompleted = false) }
+        }
     }
 
     //Navigate to a specific tab

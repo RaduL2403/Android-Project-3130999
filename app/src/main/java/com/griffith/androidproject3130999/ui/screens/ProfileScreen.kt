@@ -60,12 +60,12 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
     val spots = AppRepository.spots
 
     // Local states synchronized with profile state
-    var name by remember(profile) { mutableStateOf(profile.name) }
-    var email by remember(profile) { mutableStateOf(profile.email) }
-    var age by remember(profile) { mutableStateOf(profile.age) }
-    var country by remember(profile) { mutableStateOf(profile.country)}
-    var city by remember(profile) { mutableStateOf(profile.city)}
-    var isSavedMessageVisible by remember { mutableStateOf(false)}
+    var name by remember(profile.email) { mutableStateOf(profile.name) }
+    var email by remember(profile.email) { mutableStateOf(profile.email) }
+    var age by remember(profile.email) { mutableStateOf(profile.age) }
+    var country by remember(profile.email) { mutableStateOf(profile.country) }
+    var city by remember(profile.email) { mutableStateOf(profile.city) }
+    var isSavedMessageVisible by remember { mutableStateOf(false) }
 
 
     // Favorite car dropdown state

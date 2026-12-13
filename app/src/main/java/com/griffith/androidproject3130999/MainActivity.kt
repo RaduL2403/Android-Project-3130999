@@ -75,6 +75,7 @@ import com.griffith.androidproject3130999.data.AppRepository
 import com.griffith.androidproject3130999.data.CarRarity
 import com.griffith.androidproject3130999.data.CarSpot
 import com.griffith.androidproject3130999.sensors.SensorHelper
+import com.griffith.androidproject3130999.service.MusicService
 import com.griffith.androidproject3130999.ui.components.BottomNavBar
 import com.griffith.androidproject3130999.ui.components.CarDetailDialog
 import com.griffith.androidproject3130999.ui.components.HeaderBar
@@ -92,12 +93,50 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppRepository.loadPersistedData(this)
+
+        //Start background music
+        try {
+            val musicIntent = Intent(this, MusicService::class.java).apply { action = "PLAY" }
+            startService(musicIntent)
+        } catch (_: Exception) {
+
+        }
+
         enableEdgeToEdge()
         setContent {
             AndroidProject3130999Theme{
                 MainScaffold()
 
             }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        try {
+            val musicIntent = Intent(this, MusicService::class.java).apply { action = "PLAY" }
+            startService(musicIntent)
+        } catch (_: Exception) {
+
+        }
+
+    }
+
+    override fun onPause(){
+        super.onPause()
+        try {
+            val musicIntent = Intent(this, MusicService::class.java).apply { action = "PAUSE" }
+            startService(musicIntent)
+        } catch (_: Exception) {
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        try {
+            val musicIntent = Intent(this, MusicService::class.java)
+            stopService(musicIntent)
+        } catch (_: Exception) {
         }
     }
 }

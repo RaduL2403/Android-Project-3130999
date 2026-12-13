@@ -58,19 +58,6 @@ fun HeaderBar( modifier: Modifier = Modifier){
         Row(verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
 
-            //Auth toggle badge
-            Box(modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (isLoggedIn) Color(0xFFE8F5E9) else Color(0xFFFFEBEE))
-                    .clickable { AppRepository.toggleAuth() }
-                    .padding(horizontal = 8.dp, vertical = 4.dp)){
-                Text (
-                    text = if (isLoggedIn) "User" else "Guest",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isLoggedIn) Color(0xFF2E7D32) else Color(0xFFC62828))
-            }
-
             //Streak counter badge
             Row( modifier = Modifier
                     .clip(RoundedCornerShape(20.dp))
