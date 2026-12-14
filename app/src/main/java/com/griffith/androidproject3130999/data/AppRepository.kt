@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
+import java.util.Calendar
 import java.util.UUID
 
 //State manager for the app
@@ -36,9 +37,36 @@ object AppRepository {
     var userProfile by mutableStateOf(SampleData.defaultProfile)
         private set
 
+    //Check if logged in account is an Exotic Hunt admin (@exotichunt.com)
+    val isAdmin: Boolean
+        get() = isLoggedIn && userProfile.email.trim().endsWith("@exotichunt.com", ignoreCase = true)
+
+    // Check if a car spot belongs to the current user's own catches
+    fun isUserOwnCatch(spot: CarSpot): Boolean {
+        if (!isLoggedIn) return false
+        val isBuiltInSample = SampleData.latestCaptures.any { it.id == spot.id } || spot.id == SampleData.spotOfTheDay.id
+        if (isBuiltInSample) return false
+        return spots.any { it.id == spot.id } && spot.spotterName.equals(userProfile.name, ignoreCase = true)
+    }
+
+
     //Active Navigation Screen
     var currentScreen by mutableStateOf(Screen.ACTIVITY)
         private set
+
+    //to automatically open the login/register dialog when routed from another screen
+    var openAuthDialogOnProfile by mutableStateOf(false)
+        private set
+
+    fun navigateToLogin(){
+        openAuthDialogOnProfile = true
+        currentScreen = Screen.PROFILE
+    }
+
+    fun consumeOpenAuthDialog() {
+        openAuthDialogOnProfile = false
+    }
+
 
     // Weather Info
     var weather by mutableStateOf(SampleData.sampleWeather)
@@ -48,8 +76,12 @@ object AppRepository {
     var tasks by mutableStateOf(SampleData.sampleTasks)
         private set
 
-    // All spotted vehicles
+    // Current user's personal spotted vehicles
     var spots by mutableStateOf(SampleData.latestCaptures)
+        private set
+
+    // All community spotted vehicles across all accounts
+    var communitySpots by mutableStateOf(SampleData.latestCaptures)
         private set
 
     // Spot of the day
@@ -76,16 +108,49 @@ object AppRepository {
     val isNightMode: Boolean
         get() = currentLux < 40f
 
-    // Total phone shake triggers count
-    var shakeCount by mutableStateOf(0)
-        private set
-
     // Shake notification banner
     var shakeFeedbackMessage by mutableStateOf<String?>(null)
         private set
 
     //14 days in milliseconds (14 days * 24h * 60m * 60s * 1000ms)
     private const val FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000L
+
+    // Check if two timestamps fall on the same calendar day
+    private fun isSameDay(time1: Long, time2: Long): Boolean {
+        if (time1 <= 0L || time2 <= 0L) return false
+        val cal1 = Calendar.getInstance()
+        cal1.timeInMillis = time1
+        val cal2 = Calendar.getInstance()
+        cal2.timeInMillis = time2
+        return cal1.get(Calendar.YEAR) == cal2.get(Calendar.YEAR) &&
+                cal1.get(Calendar.DAY_OF_YEAR) == cal2.get(Calendar.DAY_OF_YEAR)
+    }
+
+    // Check if previousTime was yesterday relative to currentTime
+    private fun isYesterday(previousTime: Long, currentTime: Long): Boolean {
+        if (previousTime <= 0L || currentTime <= 0L) return false
+        val prevCal = Calendar.getInstance()
+        prevCal.timeInMillis = previousTime
+        val yesterdayCal = Calendar.getInstance()
+        yesterdayCal.timeInMillis = currentTime
+        yesterdayCal.add(Calendar.DAY_OF_YEAR, -1)
+        return prevCal.get(Calendar.YEAR) == yesterdayCal.get(Calendar.YEAR) &&
+                prevCal.get(Calendar.DAY_OF_YEAR) == yesterdayCal.get(Calendar.DAY_OF_YEAR)
+    }
+
+    // Reset streak back to 0 if at least one full day was missed since last catch
+    private fun resolveActiveStreak(streakCount: Int, lastCatchTimestamp: Long, currentTime: Long): Int {
+        if (streakCount <= 0 || lastCatchTimestamp <= 0L) return streakCount
+        if (isSameDay(lastCatchTimestamp, currentTime) || isYesterday(lastCatchTimestamp, currentTime)) {
+            return streakCount
+        }
+        return 0
+    }
+
+    // Merge database spots with built-in sample spots without duplicates
+    private fun mergeWithSamples(dbSpots: List<CarSpot>): List<CarSpot> {
+        return (dbSpots + SampleData.latestCaptures).distinctBy { it.id }
+    }
 
     // Convert SQLite UserEntity to UI UserProfile
     private fun UserEntity.toUserProfile(): UserProfile {
@@ -99,7 +164,8 @@ object AppRepository {
             totalSpots = totalSpots,
             tasksCompleted = tasksCompleted,
             favoriteCarSpotId = favoriteCarSpotId,
-            avatarUri = avatarUri
+            avatarUri = avatarUri,
+            lastCatchTimestamp = lastCatchTimestamp
         )
     }
 
@@ -117,7 +183,8 @@ object AppRepository {
             tasksCompleted = tasksCompleted,
             favoriteCarSpotId = favoriteCarSpotId,
             avatarUri = avatarUri,
-            lastActiveTimestamp = lastActiveTimestamp
+            lastActiveTimestamp = lastActiveTimestamp,
+            lastCatchTimestamp = lastCatchTimestamp
         )
     }
 
@@ -223,6 +290,8 @@ object AppRepository {
     fun loadPersistedData(context: Context){
         dbScope.launch {
             val db = AppDatabase.getInstance(context)
+            val allDbSpots = db.carSpotDao().getAllSpots().map { it.toCarSpot() }
+            val mergedCommunity = mergeWithSamples(allDbSpots)
             val recentUser = db.userDao().getMostRecentUser()
             val currentTime = System.currentTimeMillis()
 
@@ -231,22 +300,37 @@ object AppRepository {
                 withContext(Dispatchers.Main) {
                     currentUserId = null
                     isLoggedIn = false
+                    communitySpots = mergedCommunity
                     tasks = tasks.map { it.copy(isCompleted = false) }
                 }
 
             } else if (currentTime - recentUser.lastActiveTimestamp > FOURTEEN_DAYS_MS) {
-                //Inactive for more than 14 days will disconnect the user and reset all tasks
-                db.userDao().updateUser(recentUser.copy(lastActiveTimestamp = 0L))
+                //Inactive for more than 14 days will disconnect the user, reset streak to 0, and reset all tasks
+                db.userDao().updateUser(
+                    recentUser.copy(
+                        streakCount = 0,
+                        lastCatchTimestamp = 0L,
+                        lastActiveTimestamp = 0L
+                    )
+                )
+                val resetTasks = SampleData.sampleTasks.map { it.copy(isCompleted = false) }
+                db.taskDao().deleteTasksForUser(recentUser.id)
+                db.taskDao().insertTasks(resetTasks.map { it.toTaskEntity(recentUser.id) })
                 withContext(Dispatchers.Main) {
                     currentUserId = null
                     isLoggedIn = false
-                    tasks = tasks.map { it.copy(isCompleted = false) }
+                    communitySpots = mergedCommunity
+                    tasks = resetTasks
                     shakeFeedbackMessage = "Session expired due to 14 days of inactivity. Please sign in again."
                 }
 
             } else {
                 // Maintain login state if within 14 days
-                val refreshedUser = recentUser.copy(lastActiveTimestamp = currentTime)
+                val activeStreak = resolveActiveStreak(recentUser.streakCount, recentUser.lastCatchTimestamp, currentTime)
+                val refreshedUser = recentUser.copy(
+                    streakCount = activeStreak,
+                    lastActiveTimestamp = currentTime
+                )
                 db.userDao().updateUser(refreshedUser)
 
                 val savedTasks = db.taskDao().getTasksForUser(refreshedUser.id)
@@ -272,6 +356,7 @@ object AppRepository {
                     userProfile = refreshedUser.toUserProfile()
                     tasks = restoredTasks
                     spots = restoredSpots
+                    communitySpots = mergedCommunity
                 }
             }
         }
@@ -305,30 +390,51 @@ object AppRepository {
         val uid = currentUserId ?: return
         val spotEntities = spots.map { it.toCarSpotEntity(uid) }
         dbScope.launch {
-            val dao = AppDatabase.getInstance(context).carSpotDao()
+            val db = AppDatabase.getInstance(context)
+            val dao = db.carSpotDao()
             dao.deleteSpotsForUser(uid)
             if (spotEntities.isNotEmpty()){
                 dao.insertAllSpots(spotEntities)
             }
+            val refreshedCommunity = mergeWithSamples(dao.getAllSpots().map { it.toCarSpot() })
+            withContext(Dispatchers.Main) {
+                communitySpots = refreshedCommunity
+            }
         }
     }
 
-    // Simulate 14 day inactivity timeout for testing
+    // Simulate 14 day inactivity timeout for testing (resets streak back to 0 and daily tasks to 0/3 for that account)
     fun simulateInactivityTimeout(context: Context) {
         val uid = currentUserId
         val fifteenDaysAgo = System.currentTimeMillis() - (15 * 24 * 60 * 60 * 1000L)
+        val resetTasks = tasks.map { it.copy(isCompleted = false) }
 
         isLoggedIn = false
         currentUserId = null
+        userProfile = SampleData.defaultProfile
         // Reset active daily task progress to 0/3 while keeping lifetime total tasks count
-        tasks = tasks.map { it.copy(isCompleted = false) }
+        tasks = resetTasks
+        spots = SampleData.latestCaptures
         shakeFeedbackMessage = "Simulated 14 day inactivity timeout. Session expired!"
 
         if (uid != null){
             dbScope.launch {
-                val dao = AppDatabase.getInstance(context).userDao()
+                val db = AppDatabase.getInstance(context)
+                val dao = db.userDao()
                 dao.getUserById(uid)?.let { user ->
-                    dao.updateUser(user.copy(lastActiveTimestamp = fifteenDaysAgo))
+                    dao.updateUser(
+                        user.copy(
+                            streakCount = 0,
+                            lastCatchTimestamp = 0L,
+                            lastActiveTimestamp = fifteenDaysAgo
+                        )
+                    )
+                }
+                db.taskDao().deleteTasksForUser(uid)
+                db.taskDao().insertTasks(resetTasks.map { it.toTaskEntity(uid) })
+                val refreshedCommunity = mergeWithSamples(db.carSpotDao().getAllSpots().map { it.toCarSpot() })
+                withContext(Dispatchers.Main) {
+                    communitySpots = refreshedCommunity
                 }
             }
         }
@@ -352,11 +458,13 @@ object AppRepository {
 
             if (user == null && isDefaultUser){
                 val defaultId = UUID.randomUUID().toString()
+                val yesterdayMs = System.currentTimeMillis() - (24 * 60 * 60 * 1000L)
                 val seededUser = UserEntity(
                     id = defaultId,
                     name = cleanName,
                     email = cleanEmail,
-                    lastActiveTimestamp = System.currentTimeMillis()
+                    lastActiveTimestamp = System.currentTimeMillis(),
+                    lastCatchTimestamp = yesterdayMs
                 )
                 db.userDao().insertUser(seededUser)
                 db.carSpotDao().insertAllSpots(SampleData.latestCaptures.map { it.toCarSpotEntity(defaultId) })
@@ -378,10 +486,16 @@ object AppRepository {
                 return@withContext false
             }
 
-            val updatedUser = user.copy(lastActiveTimestamp = System.currentTimeMillis())
+            val currentTime = System.currentTimeMillis()
+            val activeStreak = resolveActiveStreak(user.streakCount, user.lastCatchTimestamp, currentTime)
+            val updatedUser = user.copy(
+                streakCount = activeStreak,
+                lastActiveTimestamp = currentTime
+            )
             db.userDao().updateUser(updatedUser)
 
             val restoredSpots = db.carSpotDao().getSpotsForUser(updatedUser.id).map { it.toCarSpot() }
+            val refreshedCommunity = mergeWithSamples(db.carSpotDao().getAllSpots().map { it.toCarSpot() })
             val savedTasks = db.taskDao().getTasksForUser(updatedUser.id).map { it.toDailyTask() }
             val restoredTasks = if (savedTasks.isNotEmpty()){
                 savedTasks
@@ -396,6 +510,7 @@ object AppRepository {
                 isLoggedIn = true
                 userProfile = updatedUser.toUserProfile()
                 spots = restoredSpots
+                communitySpots = refreshedCommunity
                 tasks = restoredTasks
                 shakeFeedbackMessage = "✓ Welcome back, ${updatedUser.name}!"
             }
@@ -440,7 +555,8 @@ object AppRepository {
                 streakCount = 0,
                 totalSpots = 0,
                 tasksCompleted = 0,
-                lastActiveTimestamp = System.currentTimeMillis()
+                lastActiveTimestamp = System.currentTimeMillis(),
+                lastCatchTimestamp = 0L
             )
             db.userDao().insertUser(newUserEntity)
 
@@ -455,6 +571,7 @@ object AppRepository {
             if (initialSpots.isNotEmpty()){
                 db.carSpotDao().insertAllSpots(initialSpots.map { it.toCarSpotEntity(newUserId) })
             }
+            val refreshedCommunity = mergeWithSamples(db.carSpotDao().getAllSpots().map { it.toCarSpot() })
 
             withContext(Dispatchers.Main) {
                 currentUserId = newUserId
@@ -462,6 +579,7 @@ object AppRepository {
                 userProfile = newUserEntity.toUserProfile()
                 tasks = initialTasks
                 spots = initialSpots
+                communitySpots = refreshedCommunity
                 shakeFeedbackMessage = "✓ Account registered successfully for $cleanName!"
             }
 
@@ -479,9 +597,14 @@ object AppRepository {
         spots = SampleData.latestCaptures
         if (context != null && uid != null) {
             dbScope.launch {
-                val dao = AppDatabase.getInstance(context).userDao()
+                val db = AppDatabase.getInstance(context)
+                val dao = db.userDao()
                 dao.getUserById(uid)?.let { user ->
                     dao.updateUser(user.copy(lastActiveTimestamp = 0L))
+                }
+                val refreshedCommunity = mergeWithSamples(db.carSpotDao().getAllSpots().map { it.toCarSpot() })
+                withContext(Dispatchers.Main) {
+                    communitySpots = refreshedCommunity
                 }
             }
         }
@@ -509,12 +632,10 @@ object AppRepository {
         weather = weather.copy(tempC = tempC.toInt())
     }
 
-    // Shake event (refreshes Spot of the Day)
+    // Shake event (refreshes Spot of the Day from all community catches)
     fun onPhoneShakeDetected(context: Context? = null){
 
-        shakeCount++
-
-        val pool = (spots + SampleData.latestCaptures).distinctBy { it.id }
+        val pool = (communitySpots + spots + SampleData.latestCaptures).distinctBy { it.id }
         if (pool.isNotEmpty()) {
             val randomSpot = pool.filter { it.id != spotOfTheDay.id }.randomOrNull() ?: pool.random()
             spotOfTheDay = randomSpot
@@ -591,9 +712,13 @@ object AppRepository {
         activeDetailSpot = null
     }
 
-    // Delete a car spot from the collection
+    // Delete a car spot from the collection (admin can delete any; normal users only their own catch)
     fun deleteSpot(spotId: String, context: Context? = null) {
+        val targetSpot = (communitySpots + spots + listOf(spotOfTheDay)).find { it.id == spotId }
+        if (!isAdmin && (targetSpot == null || !isUserOwnCatch(targetSpot))) return
+
         spots = spots.filter { it.id != spotId }
+        communitySpots = communitySpots.filter { it.id != spotId }
         if (activeDetailSpot?.id == spotId) {
             activeDetailSpot = null
         }
@@ -647,6 +772,16 @@ object AppRepository {
                     spot
                 }
             }
+            communitySpots = communitySpots.map { spot ->
+                if (spot.spotterName == oldName) {
+                    spot.copy(
+                        spotterName = updated.name,
+                        spotterInitials = if (updated.name.length >= 2) updated.name.substring(0, 2).uppercase() else "AC"
+                    )
+                } else {
+                    spot
+                }
+            }
         }
 
         context?.let {
@@ -655,16 +790,22 @@ object AppRepository {
         }
     }
 
-    // Update technical specs for a car spot
+    // Update technical specs for a car spot ( only admin can edit car specs; normal users can only edit their catch note)
     fun updateSpotDetails(spotId: String, newEngine: String, newBody: String, newHp: String, newNote: String, context: Context? = null) {
+        val targetSpot = (communitySpots + spots + listOf(spotOfTheDay)).find { it.id == spotId } ?: return
+        if (!isAdmin && !isUserOwnCatch(targetSpot)) return
+
+        val finalEngine = if (isAdmin) newEngine else targetSpot.engineType
+        val finalBody = if (isAdmin) newBody else targetSpot.bodyType
+        val finalHp = if (isAdmin) newHp else targetSpot.horsepower
         var editedSpotForDb: CarSpot? = null
 
         spots = spots.map { spot ->
             if (spot.id == spotId) {
                 val edited = spot.copy(
-                    engineType = newEngine,
-                    bodyType = newBody,
-                    horsepower = newHp,
+                    engineType = finalEngine,
+                    bodyType = finalBody,
+                    horsepower = finalHp,
                     note = newNote
                 )
                 editedSpotForDb = edited
@@ -673,19 +814,35 @@ object AppRepository {
                 spot
             }
         }
-        if (spotOfTheDay.id == spotId) {
+        communitySpots = communitySpots.map { spot ->
+            if (spot.id == spotId) {
+                val edited = spot.copy(
+                    engineType = finalEngine,
+                    bodyType = finalBody,
+                    horsepower = finalHp,
+                    note = newNote
+                )
+                if (editedSpotForDb == null) {
+                    editedSpotForDb = edited
+                }
+                edited
+            } else {
+                spot
+            }
+        }
+        if (spotOfTheDay.id == spotId){
             spotOfTheDay = spotOfTheDay.copy(
-                engineType = newEngine,
-                bodyType = newBody,
-                horsepower = newHp,
+                engineType = finalEngine,
+                bodyType = finalBody,
+                horsepower = finalHp,
                 note = newNote
             )
         }
 
         activeDetailSpot = activeDetailSpot?.copy(
-            engineType = newEngine,
-            bodyType = newBody,
-            horsepower = newHp,
+            engineType = finalEngine,
+            bodyType = finalBody,
+            horsepower = finalHp,
             note = newNote
         )
 
@@ -698,7 +855,7 @@ object AppRepository {
         }
     }
 
-    // Add a new captured car spot
+    // Add a new captured car spot (updates daily catch streak +1 once per day and adds to community pool)
     fun addNewSpot(spot: CarSpot, context: Context? = null) {
         if (!isLoggedIn) return
 
@@ -709,10 +866,24 @@ object AppRepository {
         }
 
         val updatedSpot = spot.copy(imageUri = permanentUri)
+        val now = System.currentTimeMillis()
+        val lastCatch = userProfile.lastCatchTimestamp
+        val currentStreak = userProfile.streakCount
+
+        val updatedStreak = if (isSameDay(lastCatch, now)) {
+            if (currentStreak > 0) currentStreak else 1
+        } else if (isYesterday(lastCatch, now)) {
+            currentStreak + 1
+        } else {
+            1
+        }
 
         spots = listOf(updatedSpot) + spots
+        communitySpots = (listOf(updatedSpot) + communitySpots).distinctBy { it.id }
         userProfile = userProfile.copy(
-            totalSpots = userProfile.totalSpots + 1
+            totalSpots = userProfile.totalSpots + 1,
+            streakCount = updatedStreak,
+            lastCatchTimestamp = now
         )
 
         val uid = currentUserId
@@ -753,6 +924,10 @@ object AppRepository {
                 db.carSpotDao().deleteSpotsForUser(uid)
                 db.taskDao().deleteTasksForUser(uid)
                 db.userDao().deleteUser(uid)
+                val refreshedCommunity = mergeWithSamples(db.carSpotDao().getAllSpots().map { it.toCarSpot() })
+                withContext(Dispatchers.Main) {
+                    communitySpots = refreshedCommunity
+                }
             }
         }
         shakeFeedbackMessage = "🗑️ Account deleted successfully."

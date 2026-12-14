@@ -17,7 +17,7 @@ import com.griffith.androidproject3130999.db.entities.UserEntity
 // Main database class
 @Database(
     entities = [UserEntity::class, CarSpotEntity::class, TaskEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {

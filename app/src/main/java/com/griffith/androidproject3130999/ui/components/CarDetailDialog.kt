@@ -168,7 +168,7 @@ fun CarDetailDialog(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Title & Model
+                // Title and model
                 Text(
                     text = spot.brand.uppercase(),
                     fontSize = 12.sp,
@@ -184,7 +184,7 @@ fun CarDetailDialog(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Location & Weather metadata
+                // Location and weather metadata
                 Text(
                     text = "📍 ${spot.location} · ${spot.timestamp}",
                     fontSize = 13.sp,
@@ -205,6 +205,9 @@ fun CarDetailDialog(
 
                 //Specifications header
                 val isLoggedIn = AppRepository.isLoggedIn
+                val isAdmin = AppRepository.isAdmin
+                val isOwnCatch = AppRepository.isUserOwnCatch(spot)
+                val canEdit = isAdmin || isOwnCatch
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -218,30 +221,36 @@ fun CarDetailDialog(
                         color = AppTextSubtle
                     )
 
-                    if(isLoggedIn) {
+                    if(canEdit) {
                         Text(
-                            text = if (isEditing) "Done" else "✏️ Edit",
+                            text = if (isEditing) "Done" else if (isAdmin) "✏️ Edit" else "✏️ Edit Catch",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = AppGreen,
                             modifier = Modifier.clickable {isEditing = !isEditing}
 
                         )
-                    } else{
+                    } else if (!isLoggedIn) {
                         Text(
                             text = "🔒 Sign in to edit",
                             fontSize = 11.sp,
                             color = AppTextSubtle
 
                         )
+                    } else {
+                        Text(
+                            text = "🔒 Admin only",
+                            fontSize = 11.sp,
+                            color = AppTextSubtle
 
+                        )
                     }
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
 
                 if (!isEditing) {
-                    // Clean Read-Only Spec Display (No Keyboard Auto-Pop)
+                    // Read only spec display
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -267,28 +276,13 @@ fun CarDetailDialog(
                         Text(note, fontSize = 12.sp, color = AppBorderMuted)
                     }
                 } else {
-                    // Editable Text Fields (Appears ONLY when user taps '✏️ Edit')
-                    OutlinedTextField(
-                        value = engine,
-                        onValueChange = { engine = it },
-                        label = { Text("Engine Type", color = AppTextMuted) },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White,
-                            focusedBorderColor = AppGreen,
-                            unfocusedBorderColor = AppBorderDark
-                        )
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (isAdmin) {
+                        //editable car specifications (Admin only)
                         OutlinedTextField(
-                            value = body,
-                            onValueChange = { body = it },
-                            label = { Text("Body Type", color = AppTextMuted) },
-                            modifier = Modifier.weight(1f),
+                            value = engine,
+                            onValueChange = { engine = it },
+                            label = { Text("Engine Type", color = AppTextMuted) },
+                            modifier = Modifier.fillMaxWidth(),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedTextColor = Color.White,
                                 unfocusedTextColor = Color.White,
@@ -296,21 +290,63 @@ fun CarDetailDialog(
                                 unfocusedBorderColor = AppBorderDark
                             )
                         )
-                        OutlinedTextField(
-                            value = horsepower,
-                            onValueChange = { horsepower = it },
-                            label = { Text("Power", color = AppTextMuted) },
-                            modifier = Modifier.weight(1f),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = Color.White,
-                                unfocusedTextColor = Color.White,
-                                focusedBorderColor = AppGreen,
-                                unfocusedBorderColor = AppBorderDark
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(
+                                value = body,
+                                onValueChange = { body = it },
+                                label = { Text("Body Type", color = AppTextMuted) },
+                                modifier = Modifier.weight(1f),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedTextColor = Color.White,
+                                    unfocusedTextColor = Color.White,
+                                    focusedBorderColor = AppGreen,
+                                    unfocusedBorderColor = AppBorderDark
+                                )
                             )
-                        )
+                            OutlinedTextField(
+                                value = horsepower,
+                                onValueChange = { horsepower = it },
+                                label = { Text("Power", color = AppTextMuted) },
+                                modifier = Modifier.weight(1f),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedTextColor = Color.White,
+                                    unfocusedTextColor = Color.White,
+                                    focusedBorderColor = AppGreen,
+                                    unfocusedBorderColor = AppBorderDark
+                                )
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+                    } else {
+                        // Read only car specifications for normal users editing their catch
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(AppCardDark)
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("Engine", fontSize = 12.sp, color = AppTextMuted)
+                                Text(engine, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            }
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("Body", fontSize = 12.sp, color = AppTextMuted)
+                                Text(body, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            }
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("Power", fontSize = 12.sp, color = AppTextMuted)
+                                Text(horsepower, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
                     }
-
-                    Spacer(modifier = Modifier.height(8.dp))
 
                     OutlinedTextField(
                         value = note,
@@ -328,7 +364,7 @@ fun CarDetailDialog(
 
                 Spacer(modifier = Modifier.height(18.dp))
 
-                // Action Buttons (Implicit Intents: Google Maps & Share)
+                //Action buttons
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -370,7 +406,7 @@ fun CarDetailDialog(
                     }
                 }
 
-                if (isEditing) {
+                if (isEditing && canEdit) {
                     Spacer(modifier = Modifier.height(12.dp))
 
                     //Save Changes button
@@ -393,7 +429,7 @@ fun CarDetailDialog(
 
                     ) {
                         Text(
-                            text = "Save Details",
+                            text = if (isAdmin) "Save Details" else "Save Catch",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = AppBackgroundDark
@@ -402,7 +438,7 @@ fun CarDetailDialog(
                     }
                 }
 
-                if (isLoggedIn){
+                if (canEdit){
                     Spacer(modifier = Modifier.height(12.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),

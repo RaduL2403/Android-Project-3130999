@@ -191,37 +191,24 @@ fun MainScaffold(){
 
     // System Camera launcher
     val takePictureLauncher = rememberLauncherForActivityResult(contract = ActivityResultContracts.StartActivityForResult()) {
-        result ->
+            result ->
         if (result.resultCode == Activity.RESULT_OK){
 
             val bitmap = result.data?.extras?.get("data") as? Bitmap
             if (bitmap != null){
-
                 val savedUriStr = saveBitmapToUri(context, bitmap)
-                val newSpot = CarSpot(
-                    id = "photo_${System.currentTimeMillis()}",
-                    brand = "Lamborghini",
-                    model = "Huracán EVO",
-                    trim = "LP 640-4",
-                    rarity = CarRarity.SUPERCAR,
-                    location = "Grafton Street, Dublin",
-                    timestamp = "Just now",
-                    weatherDescription = "${AppRepository.weather.condition} · ${AppRepository.weather.tempC}°C",
-                    spotterName = AppRepository.userProfile.name,
-                    spotterInitials = if (AppRepository.userProfile.name.length >= 2) AppRepository.userProfile.name.substring(0,2).uppercase() else "AC",
-                    note = "Captured via device camera.",
-                    imageUri = savedUriStr
 
-                )
+                if (savedUriStr != null){
+                    AppRepository.updatePickedGalleryUri(savedUriStr)
+                    AppRepository.navigateTo(Screen.CAMERA)
 
-                AppRepository.addNewSpot(newSpot, context = context)
-                AppRepository.navigateTo(Screen.ALBUM)
-
-
+                }
             }
-        }
 
+
+        }
     }
+
 
     //Profile avatar launcher
     val pickProfileAvatarLauncher = rememberLauncherForActivityResult(

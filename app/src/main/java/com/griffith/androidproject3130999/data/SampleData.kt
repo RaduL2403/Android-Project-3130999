@@ -16,7 +16,7 @@ object SampleData {
         description = "Great spotting weather"
     )
 
-    // Daily tasks for today
+    //Daily tasks for today
     val sampleTasks = listOf(
         DailyTask(
             id = "task_1",
@@ -41,7 +41,7 @@ object SampleData {
         )
     )
 
-    // Spot of the day
+    //Spot of the day
     val spotOfTheDay = CarSpot(
         id = "spot_day_1",
         brand = "Lamborghini",
@@ -64,7 +64,7 @@ object SampleData {
         imageResId = R.drawable.lambo_huracan
     )
 
-    // Collection preview & album list
+    // Collection preview and album list
     val latestCaptures = listOf(
         CarSpot(
             id = "porsche_911",
@@ -183,7 +183,8 @@ object SampleData {
         streakCount = 12,
         totalSpots = 42,
         tasksCompleted = 18,
-        favoriteCarSpotId = "lambo_huracan"
+        favoriteCarSpotId = "lambo_huracan",
+        lastCatchTimestamp = 0L
 
     )
 

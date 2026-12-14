@@ -54,8 +54,8 @@ import com.griffith.androidproject3130999.ui.theme.*
 @Composable
 fun MapScreen( modifier: Modifier = Modifier) {
 
-    val spots = remember(AppRepository.spots) {
-        (AppRepository.spots + SampleData.latestCaptures).distinctBy { it.id }
+    val spots = remember(AppRepository.communitySpots, AppRepository.spots) {
+        (AppRepository.communitySpots + AppRepository.spots + SampleData.latestCaptures).distinctBy { it.id }
     }
 
     //Active selected spot on the map
@@ -113,8 +113,8 @@ fun MapScreen( modifier: Modifier = Modifier) {
     }
 
     Column(modifier = modifier.fillMaxSize()
-            .background(AppMapBg)
-            .verticalScroll(rememberScrollState()).padding(16.dp),
+        .background(AppMapBg)
+        .verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
 
         // Header Title Section
@@ -141,10 +141,10 @@ fun MapScreen( modifier: Modifier = Modifier) {
 
             Box {
                 Box(modifier = Modifier.clip(RoundedCornerShape(12.dp))
-                        .background(AppCardBg)
-                        .border(1.dp, AppBorderLight, RoundedCornerShape(12.dp))
-                        .clickable { isCategoryDropdownExpanded = true }
-                        .padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    .background(AppCardBg)
+                    .border(1.dp, AppBorderLight, RoundedCornerShape(12.dp))
+                    .clickable { isCategoryDropdownExpanded = true }
+                    .padding(horizontal = 12.dp, vertical = 8.dp)) {
 
                     Text(text = "Show $selectedCategoryFilter ▾",fontSize = 12.sp,fontWeight = FontWeight.Bold, color = AppBackgroundDark)
 
@@ -171,10 +171,10 @@ fun MapScreen( modifier: Modifier = Modifier) {
 
             Box {
                 Box(modifier = Modifier.clip(RoundedCornerShape(12.dp))
-                        .background(AppCardBg)
-                        .border(1.dp, AppBorderLight, RoundedCornerShape(12.dp))
-                        .clickable { isRadiusDropdownExpanded = true }
-                        .padding(horizontal = 12.dp, vertical = 8.dp)){
+                    .background(AppCardBg)
+                    .border(1.dp, AppBorderLight, RoundedCornerShape(12.dp))
+                    .clickable { isRadiusDropdownExpanded = true }
+                    .padding(horizontal = 12.dp, vertical = 8.dp)){
 
                     Text(text = "$selectedRadiusFilter ▾", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AppBackgroundDark)
 
@@ -206,8 +206,8 @@ fun MapScreen( modifier: Modifier = Modifier) {
         //Catches in area status
         Row( verticalAlignment = Alignment.CenterVertically) {
             Box( modifier = Modifier.size(8.dp)
-                    .clip(CircleShape)
-                    .background(AppGreen))
+                .clip(CircleShape)
+                .background(AppGreen))
 
             Spacer(modifier = Modifier.width(6.dp))
 
@@ -221,35 +221,35 @@ fun MapScreen( modifier: Modifier = Modifier) {
 
         //Map View Container
         Box( modifier = Modifier.fillMaxWidth().height(440.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .background(AppBorderLight)
-                .border(2.dp, AppBlue, RoundedCornerShape(24.dp))) {
+            .clip(RoundedCornerShape(24.dp))
+            .background(AppBorderLight)
+            .border(2.dp, AppBlue, RoundedCornerShape(24.dp))) {
 
             //Map Grid Background
             Column( modifier = Modifier.fillMaxSize()) {repeat(8) {
 
-                    Row(modifier = Modifier.weight(1f).fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceAround){repeat(4) {
+                Row(modifier = Modifier.weight(1f).fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceAround){repeat(4) {
 
-                            Box( modifier = Modifier.weight(1f)
-                                    .fillMaxSize()
-                                    .border(0.5.dp, AppBorderMuted)
+                    Box( modifier = Modifier.weight(1f)
+                        .fillMaxSize()
+                        .border(0.5.dp, AppBorderMuted)
 
-                            )
-                        }
-
-                    }
+                    )
                 }
+
+                }
+            }
 
 
             }
 
             //Top-left Radius Tag
             Box( modifier = Modifier.align(Alignment.TopStart)
-                    .padding(14.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(AppCardBg)
-                    .padding(horizontal = 12.dp, vertical = 6.dp)){
+                .padding(14.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(AppCardBg)
+                .padding(horizontal = 12.dp, vertical = 6.dp)){
 
                 Text(text = "Grafton Street, Dublin · $selectedRadiusFilter",
                     fontSize = 11.sp,
@@ -281,10 +281,10 @@ fun MapScreen( modifier: Modifier = Modifier) {
 
             //User s Current Location Blue Dot
             Box( modifier = Modifier.size(( 16 * zoomLevel ).dp)
-                    .align(Alignment.Center)
-                    .clip(CircleShape)
-                    .background(AppBlue)
-                    .border(2.dp, AppCardBg, CircleShape)
+                .align(Alignment.Center)
+                .clip(CircleShape)
+                .background(AppBlue)
+                .border(2.dp, AppCardBg, CircleShape)
 
             )
 
@@ -309,26 +309,26 @@ fun MapScreen( modifier: Modifier = Modifier) {
                     onClick = { selectedMapSpot = spot },
                     modifier = Modifier.align(alignment).padding(
 
-                            start = pinStart,
-                            top = pinTop,
-                            end = 30.dp,
-                            bottom = 60.dp
+                        start = pinStart,
+                        top = pinTop,
+                        end = 30.dp,
+                        bottom = 60.dp
 
-                        )
+                    )
                 )
 
             }
 
             //bottom Scale Indicator and Instructions
             Row(modifier = Modifier.align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(14.dp),
+                .fillMaxWidth()
+                .padding(14.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically) {
 
                 Box( modifier = Modifier.clip(RoundedCornerShape(12.dp))
-                        .background(AppCardBg.copy(alpha = 0.9f))
-                        .padding(horizontal = 10.dp, vertical = 4.dp)) {
+                    .background(AppCardBg.copy(alpha = 0.9f))
+                    .padding(horizontal = 10.dp, vertical = 4.dp)) {
 
                     Text( text = "Drag to explore · Use + / - to zoom",
                         fontSize = 10.sp,
@@ -357,10 +357,10 @@ fun MapScreen( modifier: Modifier = Modifier) {
             val formattedDistance = LocationHelper.formatDistance(distMeters)
 
             Column( modifier = Modifier.fillMaxWidth()
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(AppCardBg)
-                    .border(1.dp, AppBorderLight, RoundedCornerShape(24.dp))
-                    .padding(18.dp) ){
+                .clip(RoundedCornerShape(24.dp))
+                .background(AppCardBg)
+                .border(1.dp, AppBorderLight, RoundedCornerShape(24.dp))
+                .padding(18.dp) ){
 
                 Row( modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -372,8 +372,8 @@ fun MapScreen( modifier: Modifier = Modifier) {
                         color = AppTextSubtle)
 
                     Box( modifier = Modifier.size(28.dp).clip(CircleShape)
-                            .background(AppBorderLight)
-                            .clickable { selectedMapSpot = null },
+                        .background(AppBorderLight)
+                        .clickable { selectedMapSpot = null },
                         contentAlignment = Alignment.Center) {
 
                         Text(text = "✕", fontSize = 12.sp, color = AppTextSubtle)
@@ -403,9 +403,9 @@ fun MapScreen( modifier: Modifier = Modifier) {
                 }
 
                 Box( modifier = Modifier.fillMaxWidth()
-                        .height(160.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(AppCardDark),
+                    .height(160.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(AppCardDark),
                     contentAlignment = Alignment.Center){
 
                     if(cardBitmap != null) {
@@ -446,8 +446,8 @@ fun MapScreen( modifier: Modifier = Modifier) {
                 Row( verticalAlignment =Alignment.CenterVertically){
 
                     Box( modifier = Modifier.size(32.dp)
-                            .clip(CircleShape)
-                            .background(AppGreen),
+                        .clip(CircleShape)
+                        .background(AppGreen),
                         contentAlignment = Alignment.Center){
 
                         Text(text = spot.spotterInitials, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AppBackgroundDark)
@@ -480,10 +480,10 @@ fun MapScreen( modifier: Modifier = Modifier) {
 @Composable
 private fun MapControlButton(symbol: String, onClick: () -> Unit = {}) {
     Box( modifier = Modifier.size(36.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(AppCardBg)
-            .border(1.dp, AppBorderLight, RoundedCornerShape(10.dp))
-            .clickable { onClick() },
+        .clip(RoundedCornerShape(10.dp))
+        .background(AppCardBg)
+        .border(1.dp, AppBorderLight, RoundedCornerShape(10.dp))
+        .clickable { onClick() },
         contentAlignment = Alignment.Center){
 
         Text(text = symbol, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = AppBackgroundDark)
@@ -510,10 +510,10 @@ private fun MapWaterDropPin( spot: CarSpot, isSelected: Boolean, onClick: () -> 
     }
 
     Box( modifier = modifier.size(52.dp)
-            .clip(CircleShape)
-            .background(if (isSelected) AppGreen else AppBlue)
-            .border(3.dp, if (isSelected) AppGreen else AppCardBg, CircleShape)
-            .clickable { onClick() },
+        .clip(CircleShape)
+        .background(if (isSelected) AppGreen else AppBlue)
+        .border(3.dp, if (isSelected) AppGreen else AppCardBg, CircleShape)
+        .clickable { onClick() },
         contentAlignment = Alignment.Center){
 
         if (pinBitmap != null){

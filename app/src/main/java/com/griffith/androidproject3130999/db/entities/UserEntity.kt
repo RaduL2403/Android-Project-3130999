@@ -20,7 +20,8 @@ data class UserEntity(
     val tasksCompleted: Int =18,
     val favoriteCarSpotId: String = "lambo_huracan",
     val avatarUri: String? = null,
-    val lastActiveTimestamp: Long = System.currentTimeMillis()
+    val lastActiveTimestamp: Long = System.currentTimeMillis(),
+    val lastCatchTimestamp: Long = 0L
 
 
 )

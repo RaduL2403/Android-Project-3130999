@@ -71,7 +71,8 @@ data class UserProfile(
     val totalSpots: Int = 42,
     val tasksCompleted: Int = 18,
     val favoriteCarSpotId: String = "lambo_1",
-    val avatarUri: String? = null
+    val avatarUri: String? = null,
+    val lastCatchTimestamp: Long = 0L
 )
 
 //The 5 main app pages

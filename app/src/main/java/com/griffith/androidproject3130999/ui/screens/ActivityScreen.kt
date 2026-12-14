@@ -148,7 +148,7 @@ fun ActivityScreen(modifier: Modifier = Modifier){
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
                     Text(
-                        text = "👋 Shake (${AppRepository.shakeCount})",
+                        text = "👋 Shake",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.Black

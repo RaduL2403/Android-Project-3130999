@@ -17,6 +17,10 @@ interface CarSpotDao{
     @Query("SELECT * FROM car_spots WHERE userId = :userId")
     suspend fun getSpotsForUser(userId: String): List<CarSpotEntity>
 
+    // Get all community car spots across all users
+    @Query("SELECT * FROM car_spots")
+    suspend fun getAllSpots(): List<CarSpotEntity>
+
 
     //Save a new car spot to the user's album
     @Insert(onConflict = OnConflictStrategy.REPLACE)

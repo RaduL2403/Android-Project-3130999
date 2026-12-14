@@ -43,13 +43,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.griffith.androidproject3130999.data.AppRepository
 import com.griffith.androidproject3130999.data.CarRarity
 import com.griffith.androidproject3130999.data.CarSpot
 import com.griffith.androidproject3130999.data.Screen
 import com.griffith.androidproject3130999.ui.theme.*
+import java.io.File
 
 // Camera Screen
 @Composable
@@ -59,12 +62,24 @@ fun CameraScreen(onTriggerCameraIntent: () -> Unit, onTriggerGalleryIntent: () -
 
     // Review mode (false = live camera viewfinder, true = post capture review screen)
     var isReviewingCapture by remember { mutableStateOf(false)}
+    var showAccountRequiredDialog by remember { mutableStateOf(false) }
 
     val isReviewing = isReviewingCapture || pickedUri != null
 
     var brandInput by remember(pickedUri) { mutableStateOf(if (pickedUri != null) "Aston Martin" else "Lamborghini") }
     var modelInput by remember(pickedUri) { mutableStateOf(if (pickedUri != null) "DBS Superleggera" else "Huracan EVO") }
     var selectedRarity by remember(pickedUri) { mutableStateOf(if (pickedUri != null) CarRarity.EXOTIC else CarRarity.SUPERCAR) }
+
+    fun discardCapture() {
+        if (!pickedUri.isNullOrEmpty() && pickedUri.startsWith("file://")) {
+            try {
+                Uri.parse(pickedUri).path?.let { File(it).delete() }
+            } catch (_: Exception) {
+            }
+        }
+        AppRepository.updatePickedGalleryUri(null)
+        isReviewingCapture = false
+    }
 
     val galleryBitmap = remember(pickedUri){
         if (!pickedUri.isNullOrEmpty()){
@@ -253,8 +268,7 @@ fun CameraScreen(onTriggerCameraIntent: () -> Unit, onTriggerGalleryIntent: () -
                         .clip(CircleShape)
                         .background(Color.Black.copy(alpha = 0.6f))
                         .clickable {
-                            AppRepository.updatePickedGalleryUri(null)
-                            isReviewingCapture = false
+                            discardCapture()
                         },
                     contentAlignment = Alignment.Center
                 ) {
@@ -413,8 +427,7 @@ fun CameraScreen(onTriggerCameraIntent: () -> Unit, onTriggerGalleryIntent: () -
                     //Delete and retake button
                     Button(
                         onClick = {
-                            AppRepository.updatePickedGalleryUri(null)
-                            isReviewingCapture = false
+                            discardCapture()
                         },
                         modifier = Modifier.weight(1f).height(48.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
@@ -431,6 +444,11 @@ fun CameraScreen(onTriggerCameraIntent: () -> Unit, onTriggerGalleryIntent: () -
                     // Save details button
                     Button(
                         onClick = {
+                            if (!AppRepository.isLoggedIn) {
+                                showAccountRequiredDialog = true
+                                return@Button
+                            }
+
                             val engine = when (brandInput) {
                                 "Aston Martin" -> "5.2L Twin-Turbo V12"
                                 "Bugatti" -> "8.0L Quad-Turbo W16"
@@ -531,6 +549,98 @@ fun CameraScreen(onTriggerCameraIntent: () -> Unit, onTriggerGalleryIntent: () -
                 }
             }
 
+        }
+
+        //Account is needed for guests that try to save a captured picture
+        if (showAccountRequiredDialog){
+            Dialog(onDismissRequest = { showAccountRequiredDialog = false }) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.92f)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(AppSurfaceDark)
+                        .border(1.dp, AppBorderDark, RoundedCornerShape(20.dp))
+                        .padding(22.dp)
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(text = "🔒", fontSize = 36.sp)
+
+                        Text(
+                            text = "ACCOUNT REQUIRED",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Black,
+                            color = AppGreen
+                        )
+
+                        Text(
+                            text = "Sign in to save your picture",
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            textAlign = TextAlign.Center
+                        )
+
+                        Text(
+                            text = "You can only save spotted cars to your collection if you have an account. Sign in or create an account to keep this capture.",
+                            fontSize = 13.sp,
+                            color = AppTextMuted,
+                            textAlign = TextAlign.Center
+                        )
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    showAccountRequiredDialog = false
+                                    discardCapture()
+                                },
+                                modifier = Modifier.weight(1f).height(46.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
+                                border = BorderStroke(1.dp, AppBorderDark),
+                                shape = RoundedCornerShape(12.dp)
+
+                            ) {
+                                Text(
+                                    text = "Exit",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                            }
+
+                            Button(
+                                onClick = {
+                                    showAccountRequiredDialog = false
+                                    discardCapture()
+                                    AppRepository.navigateToLogin()
+                                },
+                                modifier = Modifier.weight(1f).height(46.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = AppGreen),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Text(
+                                    text = "Go to Login",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = AppBackgroundDark
+
+                                )
+                            }
+
+                        }
+                    }
+
+                }
+
+
+            }
         }
     }
 }

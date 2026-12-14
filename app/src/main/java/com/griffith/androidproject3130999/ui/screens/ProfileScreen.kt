@@ -51,6 +51,7 @@ import androidx.compose.ui.window.Dialog
 import com.griffith.androidproject3130999.data.AppRepository
 import com.griffith.androidproject3130999.ui.theme.*
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.LaunchedEffect
 
 
 // Profile Screen
@@ -74,6 +75,7 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
     var showEmailVerifyDialog by remember { mutableStateOf(false) }
     var emailVerifyCode by remember { mutableStateOf("") }
     var emailVerifyError by remember { mutableStateOf<String?>(null) }
+    var showDeleteAccountDialog by remember { mutableStateOf(false) }
 
 
     // Favorite car dropdown state
@@ -146,6 +148,19 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                 var authEmailInput by remember { mutableStateOf("") }
                 var authErrorMsg by remember { mutableStateOf<String?>(null) }
 
+                LaunchedEffect(AppRepository.openAuthDialogOnProfile) {
+                    if (AppRepository.openAuthDialogOnProfile){
+                        authNameInput = ""
+                        authEmailInput = ""
+                        authErrorMsg = null
+                        showVerificationStep = false
+                        showAuthDialog = true
+                        AppRepository.consumeOpenAuthDialog()
+
+                    }
+                }
+
+
                 Button(
                     onClick = {
                         authNameInput = ""
@@ -182,7 +197,7 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                                 Text(if (showVerificationStep) "Verify Email Code" else "Sign In or Register", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
 
                                 authErrorMsg?.let { err ->
-                                    Text(text = err, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AppRed)
+                                    Text(text = err, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold, color = AppRed)
                                 }
 
                                 if(!showVerificationStep){
@@ -778,7 +793,7 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                 fontWeight = FontWeight.Bold,
                 color = AppRed,
                 modifier = Modifier
-                    .clickable { AppRepository.deleteUserAccount(context) }
+                    .clickable { showDeleteAccountDialog = true }
                     .padding(vertical = 8.dp)
 
             )
@@ -798,7 +813,7 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                             Text("Email Change Verification", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
 
                             emailVerifyError?.let { err ->
-                                Text(text = err, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AppRed)
+                                Text(text = err, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold, color = AppRed)
                             }
 
                             Text(text = "Enter 4-digit code sent to $email (Demo Code: 1234)", fontSize = 13.sp, color = AppTextMuted)
@@ -835,6 +850,55 @@ fun ProfileScreen( onPickAvatar: () -> Unit = {}, modifier: Modifier = Modifier 
                                 colors = ButtonDefaults.buttonColors(containerColor = AppGreen)
                             ) {
                                 Text("Verify & Save Email", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AppBackgroundDark)
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (showDeleteAccountDialog) {
+                Dialog(onDismissRequest = { showDeleteAccountDialog = false }) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.92f)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(AppSurfaceDark)
+                            .border(1.dp, AppBorderDark, RoundedCornerShape(20.dp))
+                            .padding(20.dp)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text("DELETE ACCOUNT", fontSize = 11.sp, fontWeight = FontWeight.Black, color = AppRed)
+                            Text("Are you sure?", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            Text(
+                                text = "Are you sure you want to permanently delete your account? All your saved catches, tasks, and profile details will be erased.",
+                                fontSize = 13.sp,
+                                color = AppTextMuted
+                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Button(
+                                    onClick = { showDeleteAccountDialog = false },
+                                    modifier = Modifier.weight(1f),
+                                    colors = ButtonDefaults.buttonColors(containerColor = AppCardDark),
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Text("Cancel", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                }
+
+                                Button(
+                                    onClick = {
+                                        showDeleteAccountDialog = false
+                                        AppRepository.deleteUserAccount(context)
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    colors = ButtonDefaults.buttonColors(containerColor = AppRed),
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Text("Delete", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                }
                             }
                         }
                     }
